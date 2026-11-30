@@ -215,7 +215,7 @@ services:
     image: grafana/grafana:13.0
     networks: ["monitoring", "edge"]
     restart: unless-stopped
-    mem_limit: 384m
+    mem_limit: 512m
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
@@ -226,6 +226,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GOMEMLIMIT: 400MiB
     healthcheck:
       test:
         ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
