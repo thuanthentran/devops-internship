@@ -10,6 +10,7 @@
           - rust_password | length > 0
           - python_password | length > 0
           - grafana_password | length > 0
+          - exporter_password | length > 0
         fail_msg: "One or more passwords are empty, check group_vars/production/vault.yml"
       no_log: true
     - name: Create the directory

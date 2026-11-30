@@ -215,7 +215,7 @@ services:
     image: grafana/grafana:13.0
     networks: ["monitoring", "edge"]
     restart: unless-stopped
-    mem_limit: 384m
+    mem_limit: 768m
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
@@ -226,6 +226,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GOMEMLIMIT: 600MiB
     healthcheck:
       test:
         ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
@@ -249,6 +250,31 @@ services:
       - --docker_only=true
       - --housekeeping_interval=30s
       - --store_container_labels=false
+    <<: *logging
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.21.1
+    restart: unless-stopped
+    mem_limit: 64m
+    networks: ["data", "monitoring"]
+    command: ["--collector.postmaster"]
+    environment:
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB}?sslmode=disable
+      DATA_SOURCE_USER: music_exporter
+      DATA_SOURCE_PASS: ${EXPORTER_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    <<: *logging
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.99.0-alpine
+    restart: unless-stopped
+    mem_limit: 32m
+    networks: ["data", "monitoring"]
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
     <<: *logging
 volumes:
   postgres_data:

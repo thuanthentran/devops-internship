@@ -3,6 +3,7 @@
   'music_java': java_password,
   'music_rust': rust_password,
   'music_python': python_password,
+  'music_exporter': exporter_password,
 } %}
 {% for name, password in roles.items() %}
 DO $$
@@ -19,3 +20,4 @@ GRANT SELECT ON artists, genres TO music_api;
 GRANT SELECT ON playlists, playlist_songs, songs, artists, genres TO music_java;
 GRANT SELECT ON songs, artists, genres TO music_rust;
 GRANT SELECT ON songs, artists, genres, playlists, playlist_songs TO music_python;
+GRANT pg_monitor TO music_exporter;
