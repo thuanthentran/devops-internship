@@ -1,0 +1,9 @@
+route:
+  receiver: "none" # receiver mặc định cho mọi alert
+  group_by: ["alertname"] # gom các alert cùng tên thành một thông báo
+  group_wait: 30s # chờ gom thêm trước khi gửi lần đầu
+  group_interval: 5m # gửi thêm khi nhóm có alert mới
+  repeat_interval: 1h # nhắc lại nếu vẫn chưa hết sự cố
+
+receivers:
+  - name: "none" # không khai báo kênh nào = không gửi đi đâu

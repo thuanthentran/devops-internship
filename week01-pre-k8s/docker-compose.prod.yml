@@ -200,6 +200,7 @@ services:
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro # config: bind mount, chỉ đọc
       - prom_data:/prometheus # dữ liệu TSDB: volume tên, ghi được
+      - ./monitoring/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
     <<: *logging
   node-exporter:
     pid: host
@@ -275,6 +276,14 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    <<: *logging
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    mem_limit: 64m
+    networks: ["monitoring"]
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     <<: *logging
 volumes:
   postgres_data:
