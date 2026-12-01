@@ -281,8 +281,9 @@ services:
     image: prom/alertmanager:v0.35.1
     restart: unless-stopped
     mem_limit: 64m
-    networks: ["monitoring"]
+    networks: ["monitoring", "egress"]
     volumes:
+      - alertmanager_data:/alertmanager
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     <<: *logging
 volumes:
@@ -291,8 +292,10 @@ volumes:
   letsencrypt:
   prom_data:
   grafana_data:
+  alertmanager_data:
 networks:
   edge:
+  egress:
   app:
     internal: true
   data:
