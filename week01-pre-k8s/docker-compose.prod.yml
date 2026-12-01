@@ -162,7 +162,7 @@ services:
   nginx:
     image: nginx:1.28-alpine
     restart: unless-stopped
-    networks: ["edge", "app"]
+    networks: ["edge", "app", "nginx-status"]
     ports:
       - "80:80"
       - "443:443"
@@ -277,6 +277,13 @@ services:
       redis:
         condition: service_healthy
     <<: *logging
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.3
+    restart: unless-stopped
+    networks: ["nginx-status", "monitoring"]
+    mem_limit: 32m
+    command: ["--nginx.scrape-uri=http://nginx:8081/stub_status"]
+    <<: *logging
   alertmanager:
     image: prom/alertmanager:v0.35.1
     restart: unless-stopped
@@ -301,4 +308,6 @@ networks:
   data:
     internal: true
   monitoring:
+    internal: true
+  nginx-status:
     internal: true
