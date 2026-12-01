@@ -11,6 +11,12 @@ const pool = new pg.Pool({
   database: process.env.POSTGRES_DB,
 });
 
+// Kết nối rảnh trong pool bị Postgres cắt (restart, failover) phát 'error';
+// không có handler thì Node ném lỗi chưa bắt và thoát tiến trình.
+pool.on('error', (err) => {
+  console.error('Idle pg client error', err);
+});
+
 const app = express();
 app.use(cors());
 
@@ -55,7 +61,7 @@ async function shutdown(signal) {
     }
     catch (err) {
       console.error('Failed to close pool', err);
-      process.exit(1)
+      process.exit(1);
     }
   });
   // Forced exit if drain takes too long
