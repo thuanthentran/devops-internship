@@ -53,6 +53,7 @@
         src: /home/ubuntu/devops-internship/week01-pre-k8s/monitoring/prometheus.yml
         dest: /home/ubuntu/music/monitoring/prometheus.yml
         mode: "0644"
+      notify: Restart prometheus
     - name: Create grafana directory
       ansible.builtin.file:
         path: /home/ubuntu/music/monitoring/grafana
@@ -64,6 +65,7 @@
         dest: /home/ubuntu/music/monitoring/grafana/provisioning
         mode: "0644"
         directory_mode: "0755"
+      notify: Restart grafana
     - name: Copy grafana dashboards
       ansible.builtin.copy:
         src: /home/ubuntu/devops-internship/week01-pre-k8s/monitoring/grafana/dashboards/
@@ -84,6 +86,23 @@
       notify: Restart alertmanager
       become: true
       no_log: true
+    - name: Create Loki config directory
+      ansible.builtin.file:
+        path: /home/ubuntu/music/monitoring/loki
+        state: directory
+        mode: "0755"
+    - name: Copy Loki config file
+      ansible.builtin.copy:
+        src: /home/ubuntu/devops-internship/week01-pre-k8s/monitoring/loki/config.yaml
+        dest: /home/ubuntu/music/monitoring/loki/config.yaml
+        mode: "0644"
+      notify: Restart loki alloy
+    - name: Copy alloy.yml to remote server
+      ansible.builtin.copy:
+        src: /home/ubuntu/devops-internship/week01-pre-k8s/monitoring/loki/alloy.yml
+        dest: /home/ubuntu/music/monitoring/loki/alloy.yml
+        mode: "0644"
+      notify: Restart loki alloy
     - name: Login to AWS ECR
       ansible.builtin.shell: |
         aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS --password-stdin 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com
@@ -164,5 +183,17 @@
         chdir: /home/ubuntu/music
     - name: Restart alertmanager
       ansible.builtin.command: docker compose restart alertmanager
+      args:
+        chdir: /home/ubuntu/music
+    - name: Restart prometheus
+      ansible.builtin.command: docker compose restart prometheus
+      args:
+        chdir: /home/ubuntu/music
+    - name: Restart loki alloy
+      ansible.builtin.command: docker compose restart loki alloy
+      args:
+        chdir: /home/ubuntu/music
+    - name: Restart grafana
+      ansible.builtin.command: docker compose restart grafana
       args:
         chdir: /home/ubuntu/music
