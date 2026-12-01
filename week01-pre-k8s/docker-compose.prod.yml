@@ -59,7 +59,7 @@ services:
       retries: 5
     <<: *logging
   api:
-    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-api:1eb83b5
+    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-api:c9cc428
     restart: unless-stopped
     networks: ["data", "app"]
     environment:
@@ -123,7 +123,7 @@ services:
       retries: 5
     <<: *logging
   python:
-    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-python:1eb83b5
+    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-python:c9cc428
     restart: unless-stopped
     networks: ["data", "app"]
     environment:
