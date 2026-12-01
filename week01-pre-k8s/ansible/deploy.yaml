@@ -11,6 +11,9 @@
           - python_password | length > 0
           - grafana_password | length > 0
           - exporter_password | length > 0
+          - smtp_user | length > 0
+          - smtp_password | length > 0
+          - alert_email | length > 0
         fail_msg: "One or more passwords are empty, check group_vars/production/vault.yml"
       no_log: true
     - name: Create the directory
@@ -72,11 +75,15 @@
         src: /home/ubuntu/devops-internship/week01-pre-k8s/monitoring/alert-rules.yml
         dest: /home/ubuntu/music/monitoring/alert-rules.yml
         mode: "0644"
-    - name: Copy alertmanager.yml to remote server
-      ansible.builtin.copy:
-        src: /home/ubuntu/devops-internship/week01-pre-k8s/monitoring/alertmanager.yml
+    - name: Copy alertmanager.yml.j2 template to remote server
+      ansible.builtin.template:
+        src: templates/alertmanager.yml.j2
         dest: /home/ubuntu/music/monitoring/alertmanager.yml
-        mode: "0644"
+        owner: "65534"
+        mode: "0600"
+      notify: Restart alertmanager
+      become: true
+      no_log: true
     - name: Login to AWS ECR
       ansible.builtin.shell: |
         aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS --password-stdin 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com
@@ -153,5 +160,9 @@
   handlers:
     - name: Reload nginx
       ansible.builtin.command: docker compose exec -T nginx nginx -s reload
+      args:
+        chdir: /home/ubuntu/music
+    - name: Restart alertmanager
+      ansible.builtin.command: docker compose restart alertmanager
       args:
         chdir: /home/ubuntu/music
