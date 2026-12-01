@@ -49,7 +49,12 @@ ORDER BY p.id
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.pool = ConnectionPool(
-        DSN, min_size=1, max_size=3, kwargs={"row_factory": dict_row}
+        DSN,
+        min_size=1,
+        max_size=3,
+        kwargs={"row_factory": dict_row},
+        # Kiểm tra kết nối trước khi giao cho request; kết nối chết bị bỏ và thay mới.
+        check=ConnectionPool.check_connection,
     )
     yield
     app.state.pool.close()
