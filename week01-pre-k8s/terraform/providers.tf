@@ -7,6 +7,14 @@ terraform {
       version = "~> 6.0"
     }
   }
+  backend "s3" {
+    bucket       = "music-tfstate-879601755746"
+    key          = "week01/terraform.tfstate"
+    region       = "ap-southeast-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+
 }
 
 # Không khai báo access key: provider tự dùng IAM role gắn vào instance (devbox-role).
