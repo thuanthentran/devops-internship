@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AuthBox from './AuthBox.jsx';
 
 // Mặc định gọi cùng origin (nginx trong container web proxy /api sang API).
 // Khi deploy tách subdomain, build với VITE_API_URL=https://node.<domain>.
@@ -80,6 +81,7 @@ function AllSongs() {
 export default function App() {
   return (
     <main>
+      <AuthBox />
       <h1>🎧 Sở thích nghe nhạc</h1>
       <h2>Playlist</h2>
       <Playlists />
