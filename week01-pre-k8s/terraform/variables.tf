@@ -62,3 +62,11 @@ variable "ami_id" {
   type        = string
   default     = "ami-063d94c44d4eba6e0"
 }
+
+variable "github_deploy_subjects" {
+  description = "Job GitHub được nhận role deploy (claim `sub`): chỉ job khai báo environment production"
+  type        = list(string)
+  default = [
+    "repo:thuanthentran@158747017/devops-internship@1451498040:environment:production"
+  ]
+}
