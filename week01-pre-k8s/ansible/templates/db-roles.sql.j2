@@ -21,3 +21,5 @@ GRANT SELECT ON playlists, playlist_songs, songs, artists, genres TO music_java;
 GRANT SELECT ON songs, artists, genres TO music_rust;
 GRANT SELECT ON songs, artists, genres, playlists, playlist_songs TO music_python;
 GRANT pg_monitor TO music_exporter;
+GRANT SELECT, INSERT ON users TO music_api;
+GRANT USAGE ON SEQUENCE users_id_seq TO music_api;
