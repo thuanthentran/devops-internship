@@ -56,7 +56,7 @@ services:
       retries: 5
     <<: *logging
   api:
-    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-api:c9cc428
+    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-api:${API_TAG}
     restart: unless-stopped
     networks: ["data", "app"]
     environment:
@@ -75,7 +75,7 @@ services:
       retries: 5
     <<: *logging
   java:
-    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-java:1eb83b5
+    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-java:${JAVA_TAG}
     restart: unless-stopped
     networks: ["data", "app"]
     environment:
@@ -96,7 +96,7 @@ services:
       retries: 5
     <<: *logging
   rust:
-    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-rust:1eb83b5
+    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-rust:${RUST_TAG}
     restart: unless-stopped
     networks: ["data", "app"]
     mem_limit: 64m
@@ -120,7 +120,7 @@ services:
       retries: 5
     <<: *logging
   python:
-    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-python:c9cc428
+    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-python:${PYTHON_TAG}
     restart: unless-stopped
     networks: ["data", "app"]
     environment:
@@ -147,7 +147,7 @@ services:
       retries: 5
     <<: *logging
   web:
-    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-web:7eb0daf
+    image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-web:${WEB_TAG}
     restart: unless-stopped
     networks: ["edge"]
     healthcheck:

@@ -159,6 +159,11 @@
         src: /home/ubuntu/devops-internship/week01-pre-k8s/scripts/nginx-stats.sh
         dest: /home/ubuntu/music/scripts/nginx-stats.sh
         mode: "0750"
+    - name: Copy deploy.sh script to remote server
+      ansible.builtin.copy:
+        src: /home/ubuntu/devops-internship/week01-pre-k8s/scripts/deploy.sh
+        dest: /home/ubuntu/music/scripts/deploy.sh
+        mode: "0750"
     - name: Schedule cert renewal
       ansible.builtin.cron:
         name: certbot renewal
