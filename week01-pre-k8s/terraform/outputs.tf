@@ -27,3 +27,8 @@ output "rke2_server_private_ip" {
   description = "Private IP của RKE2 server"
   value       = module.k8s_instance.private_ip
 }
+
+output "github_deploy_role_arn" {
+  description = "ARN role deploy cho GitHub Actions (dùng trong workflow CD)"
+  value       = aws_iam_role.github_deploy.arn
+}

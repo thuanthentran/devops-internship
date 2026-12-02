@@ -42,6 +42,11 @@ data "aws_iam_policy_document" "permission" {
   }
 }
 
+resource "aws_iam_role_policy_attachment" "ssm" {
+  role       = aws_iam_role.ec2.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 resource "aws_iam_role_policy" "ec2" {
   name   = "pull_ecr"
   role   = aws_iam_role.ec2.name
