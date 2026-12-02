@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import pg from 'pg';
+import { authRouter } from './auth.js';
 
 // Pool = tập kết nối tái sử dụng tới Postgres, tránh mở kết nối mới mỗi request.
 const pool = new pg.Pool({
@@ -43,6 +44,8 @@ app.get('/api/genres', wrap(async (_req, res) => {
   const { rows } = await pool.query('SELECT * FROM genres ORDER BY name');
   res.json(rows);
 }));
+
+app.use('/api/auth', authRouter(pool, wrap));
 
 const port = Number(process.env.PORT || 3000);
 const server = app.listen(port, () => console.log(`API listening on :${port}`));
