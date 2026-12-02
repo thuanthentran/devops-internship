@@ -1,12 +1,17 @@
 #!/bin/bash
 # Deploy image tags from a new image.env file, one service at a time.
-# Usage: deploy.sh <path-to-new-image.env>
+# Usage: deploy.sh [--check] <path-to-image.env>   (--check only reports drift)
 # Runs on the EC2 instance as user ubuntu (called by CD through SSM).
 set -euo pipefail
 
 MUSIC_DIR=/home/ubuntu/music
 ECR=879601755746.dkr.ecr.ap-southeast-1.amazonaws.com
-NEW_FILE=${1:?usage: deploy.sh <image.env>}
+MODE=deploy
+if [ "${1:-}" = "--check" ]; then
+    MODE=check
+    shift
+fi
+NEW_FILE=${1:?usage: deploy.sh [--check] <image.env>}
 
 # VAR:service pairs; order = deploy order.
 SERVICES="API_TAG:api WEB_TAG:web JAVA_TAG:java PYTHON_TAG:python RUST_TAG:rust"
@@ -16,7 +21,11 @@ TAG_RE='^(API|JAVA|RUST|PYTHON|WEB)_TAG=([0-9a-f]{7}|[0-9]+\.[0-9]+\.[0-9]+)$'
 
 # Only one deploy at a time.
 exec 9>/tmp/deploy.lock
-flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
+if [ "$MODE" = check ]; then
+    flock -w 120 9 || { echo "another deploy is running" >&2; exit 1; }
+else
+    flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
+fi
 
 # 1. Validate the input strictly before touching anything.
 [ -f "$NEW_FILE" ] || { echo "no such file: $NEW_FILE" >&2; exit 1; }
@@ -31,6 +40,32 @@ for pair in $SERVICES; do
 done
 
 cd "$MUSIC_DIR"
+
+# --check: compare the tags in Git with the images the containers really run.
+# Read-only; exit 1 on any difference (drift).
+if [ "$MODE" = check ]; then
+    drift=0
+    for pair in $SERVICES; do
+        var=${pair%%:*}
+        svc=${pair##*:}
+        want=$(grep "^${var}=" "$NEW_FILE" | cut -d= -f2)
+        cid=$(docker compose ps -q "$svc")
+        if [ -z "$cid" ]; then
+            echo "DRIFT $svc: not running, git wants $want"
+            drift=1
+            continue
+        fi
+        running=$(docker inspect --format '{{.Config.Image}}' "$cid")
+        running=${running##*:}
+        if [ "$running" = "$want" ]; then
+            echo "OK    $svc: $running"
+        else
+            echo "DRIFT $svc: running $running, git wants $want"
+            drift=1
+        fi
+    done
+    exit "$drift"
+fi
 
 get_tag() { # file var
     grep "^$2=" "$1" | cut -d= -f2
