@@ -70,3 +70,11 @@ variable "github_deploy_subjects" {
     "repo:thuanthentran@158747017/devops-internship@1451498040:environment:production"
   ]
 }
+
+variable "github_check_subjects" {
+  description = "Job GitHub được nhận role kiểm drift (chỉ nhánh main, không cần approval vì chỉ đọc)"
+  type        = list(string)
+  default = [
+    "repo:thuanthentran@158747017/devops-internship@1451498040:ref:refs/heads/main"
+  ]
+}
