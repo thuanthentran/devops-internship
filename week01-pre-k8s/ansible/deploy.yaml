@@ -1,7 +1,7 @@
 - name: Deploy music app to production server
   hosts: production
   tasks:
-    - name: Check passwords are set
+    - name: Check secrets are set
       ansible.builtin.assert:
         that:
           - postgres_password | length > 0
@@ -15,7 +15,8 @@
           - smtp_password | length > 0
           - alert_email | length > 0
           - redis_password | length > 0
-        fail_msg: "One or more passwords are empty, check group_vars/production/vault.yml"
+          - jwt_secret | length > 0
+        fail_msg: "One or more secrets are empty, check group_vars/production/vault.yml"
       no_log: true
     - name: Create the directory
       ansible.builtin.file:
