@@ -9,3 +9,6 @@ button { background: #232330; color: inherit; border: 1px solid #3a3a4c; border-
 button.active { background: #3b5bdb; border-color: #3b5bdb; }
 .muted { color: #999; }
 .error { color: #ff8787; }
+.authbox { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.authbox input { background: #232330; color: inherit; border: 1px solid #3a3a4c; border-radius: 8px; padding: 6px 10px; }
+button.link { background: none; border: none; color: #6cb6ff; padding: 0; text-decoration: underline; }
