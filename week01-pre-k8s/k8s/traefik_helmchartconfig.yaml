@@ -1,0 +1,14 @@
+# Chỉnh chart Traefik do RKE2 quản lý: RKE2 trộn values này vào HelmChart "rke2-traefik"
+# (name + namespace phải trùng) rồi tự chạy helm upgrade.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: rke2-traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    providers:
+      kubernetesGateway:
+        enabled: true   # Traefik đọc Gateway/HTTPRoute (Ingress vẫn chạy song song)
+    gateway:
+      enabled: false    # Gateway tự viết trong namespace music
