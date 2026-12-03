@@ -1,0 +1,66 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-roles
+  namespace: music
+spec:
+  template:
+    metadata: {}
+    spec:
+      containers:
+        - command:
+            - psql
+            - -v
+            - ON_ERROR_STOP=1
+            - -f
+            - /sql/db-roles.sql
+          image: postgres:18-alpine
+          name: db-roles
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: sql
+              mountPath: /sql
+          env:
+            - name: PGHOST
+              value: postgres
+            - name: PGUSER
+              value: music
+            - name: PGDATABASE
+              value: music
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-superuser
+                  key: POSTGRES_PASSWORD
+            - name: API_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-api
+                  key: api
+            - name: JAVA_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-java
+                  key: java
+            - name: PYTHON_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-python
+                  key: python
+            - name: RUST_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-rust
+                  key: rust
+      restartPolicy: OnFailure
+      volumes:
+        - name: sql
+          configMap:
+            name: db-roles-sql
+  backoffLimit: 5
+status: {}

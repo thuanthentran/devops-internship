@@ -1,0 +1,21 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: music
+  namespace: music
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 8000
+      hostname: "*.lab.thenttthytlu.io.vn"
+    - name: https
+      protocol: HTTPS
+      port: 8443
+      hostname: "*.lab.thenttthytlu.io.vn"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: music-tls

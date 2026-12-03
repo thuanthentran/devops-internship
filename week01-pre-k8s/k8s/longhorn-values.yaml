@@ -1,0 +1,10 @@
+defaultSettings:
+  defaultReplicaCount: 1 # 1 node: replica 2 sẽ luôn degraded
+  guaranteedInstanceManagerCPU: 5
+persistence:
+  defaultClassReplicaCount: 1 # StorageClass `longhorn` tạo volume 1 replica
+csi:
+  attacherReplicaCount: 1
+  provisionerReplicaCount: 1
+  resizerReplicaCount: 1
+  snapshotterReplicaCount: 1

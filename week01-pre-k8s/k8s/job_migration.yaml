@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  namespace: music
+spec:
+  template:
+    metadata: {}
+    spec:
+      containers:
+        - image: ghcr.io/amacneil/dbmate@sha256:fb4fe7cabfe98cf864d63ce083867f3c303a8c1a022fcd69081439425706e909
+          name: migrate
+          resources: {}
+          volumeMounts:
+            - name: dbmate
+              mountPath: /db/migrations
+          args:
+            - --wait
+            - up
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-superuser
+                  key: POSTGRES_PASSWORD
+            - name: DATABASE_URL
+              value: postgres://music:$(POSTGRES_PASSWORD)@postgres:5432/music?sslmode=disable
+            - name: DBMATE_NO_DUMP_SCHEMA
+              value: "true"
+      restartPolicy: OnFailure
+      volumes:
+        - name: dbmate
+          configMap:
+            name: db-migrations
+status: {}

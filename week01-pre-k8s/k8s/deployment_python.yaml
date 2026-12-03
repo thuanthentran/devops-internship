@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: python
+  name: python
+  namespace: music
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: python
+  template:
+    metadata:
+      labels:
+        app: python
+    spec:
+      imagePullSecrets:
+        - name: ecr-pull
+      containers:
+        - name: music-python
+          image: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-python:c9cc428
+          ports:
+            - containerPort: 8080
+          env:
+            - name: POSTGRES_USER
+              value: music_python
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-python
+                  key: python
+            - name: POSTGRES_DB
+              value: music
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: python
+  name: python
+  namespace: music
+spec:
+  selector:
+    app: python
+  ports:
+    - port: 8080
+      targetPort: 8080
+      protocol: TCP
