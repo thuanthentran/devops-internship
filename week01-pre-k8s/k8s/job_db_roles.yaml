@@ -5,7 +5,9 @@ metadata:
   namespace: music
 spec:
   template:
-    metadata: {}
+    metadata:
+      labels:
+        app: db-roles
     spec:
       containers:
         - command:
