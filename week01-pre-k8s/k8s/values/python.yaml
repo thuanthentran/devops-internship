@@ -1,0 +1,24 @@
+app:
+  name: python
+image:
+  uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-python"
+  tag: "c9cc428"
+env:
+  - name: POSTGRES_USER
+    value: music_python
+  - name: POSTGRES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: db-python
+        key: python
+  - name: POSTGRES_DB
+    value: music
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+probes:
+  readiness:
+    path: /health
