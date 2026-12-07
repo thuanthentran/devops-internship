@@ -120,6 +120,25 @@ App ghi lại sở thích nghe nhạc (chỉ hiển thị, có link Spotify/Appl
 - [x] Nhóm 8: JWT đăng ký/đăng nhập (2/12, bản nhẹ). Chỉ Node `api` cấp và kiểm token, nginx và các service khác không đổi: `POST /api/auth/register` (201, trùng email 409 nhờ `UNIQUE` + lỗi `23505`), `POST /api/auth/login` (trả `{token, expiresIn}`; sai email và sai mật khẩu cùng một lỗi, có băm giả để không lộ qua độ trễ), `GET /api/auth/me` (middleware `requireAuth`). `apps/api/src/auth.js`: mật khẩu băm bằng `crypto.scrypt` (salt riêng, lưu `salt:hash`, không thêm thư viện), token HS256 hạn 1 giờ với `sub` = id user, `jwt.verify` ép `algorithms: ['HS256']` (chặn `alg=none`), thiếu `JWT_SECRET` thì dừng khi khởi động. Hạ tầng: migration `add_user` (bảng `users`); chỉ `music_api` được `SELECT, INSERT` trên `users` và `USAGE` trên `users_id_seq` (sequence của `serial` cần quyền riêng); khoá ký `vault_jwt_secret` → `jwt_secret` → `JWT_SECRET` trong `.env` và compose `api`. Quy ước giữ nguyên: bảng mới thì thêm `GRANT` vào `db-roles.sql.j2`. Đã kiểm trên prod (curl 8 phép: 201/409/401/200/200/401/401, payload chỉ `sub/iat/exp`, hash 161 ký tự dạng `salt:hash`; Java/Rust/Python không đọc được `users`). Frontend: `apps/web/src/AuthBox.jsx` (form đăng nhập/đăng ký, token chỉ trong state, không `localStorage` vì XSS; tải lại trang là đăng nhập lại), đã deploy 2/12 (PR #64, `WEB_TAG=0ac36d9`). Chưa làm: refresh token, đổi/quên mật khẩu, rate-limit đăng nhập, xác minh email, RS256, bảo vệ endpoint khác (nginx `auth_request` hoặc middleware ở từng service). Dev box không có `node`: lockfile tạo bằng `npm install --package-lock-only` trong container `node:22-alpine`; `docker run` với `-e HOME=/tmp --user $(id -u)` để file không thuộc root.
 - [ ] PR riêng: 2.4 cache build CI (`type=gha`), 2.6 so sánh kích thước image, bỏ curl khỏi Rust (`--healthcheck`), ghim base image.
 
+## Giai đoạn K8s (từ 2026-11-19) và lộ trình của mentor
+Bảng lộ trình (ảnh 7/12, không có ngày; giả định mỗi dòng ≈ 1 tuần, bắt đầu 2026-11-09, nên 7/12 là đầu tuần 5, cần mentor xác nhận):
+
+| # | Task | Output mentor mong đợi | Trạng thái 7/12 |
+|---|---|---|---|
+| 1 | VSCode, AWS, Linux, HTTPS, Lambda | Terraform dựng instance làm webserver | Xong (vượt xa); Lambda chưa đụng |
+| 2 | RKE2 & Longhorn | RKE2 có storage class | Xong (1 node, Longhorn replica 1) |
+| 3 | Deployment & StatefulSet | **Helm chart có StatefulSet** | Có manifest Postgres StatefulSet; **chưa có Helm chart** |
+| 4 | Project 01: Three Domains to Deploy | Vài domain system chạy trên K8s, nodes AWS | 1 app (6 workload) + Gateway API chạy trên 1 node; chưa rõ "three domains" và nhiều node; chưa public (DNS còn trỏ Docker prod) |
+| 5 | Monitoring & Logging | Prometheus & **OpenSearch** | Đã làm Prometheus/Grafana/Loki trên Docker prod, **chưa làm trên K8s, chưa OpenSearch** |
+| 6 | Backup & Restore | **Velero & Kanister** | Chỉ có backup Postgres bằng script + S3 trên Docker |
+| 7 | Security | **External Secrets, Vault**, DevSecOps | Mới có Ansible Vault + secret K8s tạo tay + NetworkPolicy (viết xong, chưa áp đủ) |
+| 8 | CI/CD | Git và **Jenkins** | Có GitHub Actions + CD qua SSM cho Docker prod; chưa Jenkins, CD chưa chạm K8s |
+| 9-12 | DevOps practices; Project 02 AI Agent; Migration/Scalability/Reliability; Project 03 Kafka (tuỳ chọn) | | Chưa |
+
+Nhận định 7/12: đúng hướng (K8s trên AWS) nhưng công cụ lệch bảng (GitHub Actions thay Jenkins, Loki thay OpenSearch, chưa Helm/Velero/ESO/Vault). Phần Docker đã làm là kiến thức nền, không phải việc đúng deliverable. Nợ lớn nhất theo bảng: Helm chart StatefulSet (dòng 3), rồi hoàn thiện Project 01.
+
+Trạng thái cụm (3/12): RKE2 1 node `rke2-server` (172.31.9.122), Longhorn 1.13.0, ns `music`: Postgres StatefulSet, Job `migrate`/`db-roles`, 6 Deployment (api, java, rust, python, web, redis), Gateway API (Traefik) + 3 HTTPRoute (TLS tự ký, redirect 301). Manifest ở `week01-pre-k8s/k8s/` (PR #67 đã merge; `netpol_*.yaml` đã commit trên `feat/k8s`, `abb4fbe`). NetworkPolicy: trên cụm mới có `default-deny-all`, **các policy mở luồng chưa apply** (app `api/java/rust` mất Ready cho tới khi apply); 2 Job phải xoá rồi apply lại vì template Job không sửa được. Hai instance đang stop. CPU request node ~96%, còn ~75m: mọi thứ thêm vào phải rất nhỏ, OpenSearch/kube-prometheus-stack sẽ cần thêm node hoặc instance lớn hơn. Việc còn dở: apply + kiểm NetworkPolicy, Helm chart, cert-manager + DNS, HPA/PDB, RBAC (CronJob làm mới `ecr-pull`), Kustomize.
+
 ## Quy ước
 - Cấu trúc: `week01-pre-k8s/{apps/<app>,nginx,db,terraform,ansible}`, report ở `reports/YYYY-MM-DD.md`.
 - Không commit secret, `*.tfstate`, `.env` (đã có `.gitignore`). Dùng `.env.example` cho dev; prod dùng Ansible Vault (xem mục Ansible Vault ở nhóm 4); `vault.yml` đã mã hoá thì commit được, `~/.vault_pass` thì không.

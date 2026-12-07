@@ -1,0 +1,8 @@
+apiVersion: v2
+name: postgres
+version: 0.1.0
+description: postgres sts for music app (devops internship)
+type: application
+maintainers:
+  - name: henxaosaot
+appVersion: "18"

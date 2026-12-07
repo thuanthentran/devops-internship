@@ -1,0 +1,12 @@
+image:
+  repository: postgres
+  tag: 18-alpine
+persistence:
+  size: 5Gi
+  storageClass: longhorn
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "512Mi"
