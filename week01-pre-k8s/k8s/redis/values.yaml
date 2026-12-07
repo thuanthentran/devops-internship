@@ -1,0 +1,13 @@
+app:
+  name: redis
+image:
+  repository: redis
+  tag: 8-alpine
+maxmemory: 48mb
+port: 6379
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    memory: 64Mi

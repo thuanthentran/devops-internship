@@ -4,6 +4,7 @@ metadata:
   name: postgres
   labels:
     app: postgres
+    app.kubernetes.io/part-of: music
 spec:
   ports:
     - port: 5432

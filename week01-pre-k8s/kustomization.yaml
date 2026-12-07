@@ -1,4 +1,5 @@
-# Kustomize cho mọi thứ KHÔNG phải workload Helm (5 service api/java/rust/python/web do Helm quản lý, xem k8s/app).
+# Kustomize cho mọi thứ KHÔNG phải workload Helm.
+# Helm quản lý: api/java/rust/python/web (chart k8s/app), redis (k8s/redis), postgres (k8s/postgres).
 # Đặt ở week01-pre-k8s/ để configMapGenerator đọc được db/migrations (Kustomize chỉ đọc file trong hoặc dưới thư mục của nó).
 # Không đưa vào đây: k8s/traefik_helmchartconfig.yaml (ns kube-system, transformer sẽ đóng dấu nhầm sang music),
 # k8s/ingress.yaml (đã thay bằng Gateway API), k8s/longhorn-values.yaml (values của Helm, không phải manifest),
@@ -23,8 +24,6 @@ resources:
   - k8s/netpol_postgres.yaml
   - k8s/netpol_redis.yaml
   - k8s/netpol_traefik.yaml
-  - k8s/sts_postgres.yaml
-  - k8s/deployment_redis.yaml
   - k8s/job_migration.yaml
   - k8s/job_db_roles.yaml
 
@@ -61,12 +60,12 @@ patches:
           note: patched-by-kustomize
   # Strategic merge: viết mảnh YAML giống object, Kustomize trộn vào.
   - target:
-      kind: Deployment
-      name: redis
+      kind: NetworkPolicy
+      name: netpol-db-ingress
     patch: |-
-      apiVersion: apps/v1
-      kind: Deployment
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
       metadata:
-        name: redis
-      spec:
-        revisionHistoryLimit: 3
+        name: netpol-db-ingress
+        annotations:
+          note: strategic-merge-example
