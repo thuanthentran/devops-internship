@@ -1,0 +1,23 @@
+# Giá trị MẶC ĐỊNH dùng chung cho mọi service stateless của app music.
+# Giá trị riêng của từng service nằm ngoài chart: k8s/values/<service>.yaml,
+# truyền bằng: helm upgrade --install <service> ./app -n music -f values/<service>.yaml
+# (service nào cũng phải đặt app.name, image.uri, image.tag)
+
+replicasCount: 1
+
+service:
+  port: 8080
+
+probes:
+  readiness:
+    path: /
+    periodSeconds: 10
+  liveness:
+    periodSeconds: 20
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 16Mi
+  limits:
+    memory: 64Mi
