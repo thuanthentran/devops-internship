@@ -1,0 +1,26 @@
+app:
+  name: rust
+image:
+  uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-rust"
+  tag: "1eb83b5"
+env:
+  - name: POSTGRES_USER
+    value: music_rust
+  - name: POSTGRES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: db-rust
+        key: rust
+  - name: POSTGRES_DB
+    value: music
+  - name: REDIS_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: redis
+        key: redis
+  # REDIS_URL phải đứng sau REDIS_PASSWORD thì $(REDIS_PASSWORD) mới được thay
+  - name: REDIS_URL
+    value: redis://:$(REDIS_PASSWORD)@redis:6379
+probes:
+  readiness:
+    path: /health

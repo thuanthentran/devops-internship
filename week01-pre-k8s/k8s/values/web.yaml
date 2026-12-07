@@ -1,0 +1,7 @@
+# Giá trị RIÊNG của service web (phần còn lại lấy từ app/values.yaml).
+app:
+  name: web
+
+image:
+  uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-web"
+  tag: "0ac36d9"

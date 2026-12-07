@@ -1,0 +1,32 @@
+app:
+  name: api
+replicasCount: 1
+image:
+  uri: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-api
+  tag: "7f2f9da"
+service:
+  port: 3000
+env:
+  - name: POSTGRES_USER
+    value: music_api
+  - name: POSTGRES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: db-api
+        key: api
+  - name: POSTGRES_DB
+    value: music
+  - name: JWT_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: jwt
+        key: jwt
+resources:
+  limits:
+    memory: 128Mi
+  requests:
+    cpu: 25m
+    memory: 64Mi
+probes:
+  readiness:
+    path: /health

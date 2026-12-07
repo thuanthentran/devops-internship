@@ -1,0 +1,7 @@
+apiVersion: v2
+name: app
+version: 0.1.0
+description: Stateless Deployment + Service dùng chung cho các service của app music (mỗi service một release)
+type: application
+maintainers:
+  - name: henxaosaot

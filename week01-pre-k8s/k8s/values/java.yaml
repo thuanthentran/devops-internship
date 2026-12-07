@@ -1,0 +1,29 @@
+app:
+  name: java
+image:
+  uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-java"
+  tag: "1eb83b5"
+env:
+  - name: POSTGRES_USER
+    value: music_java
+  - name: POSTGRES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: db-java
+        key: java
+  - name: POSTGRES_DB
+    value: music
+resources:
+  requests:
+    cpu: 25m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+probes:
+  # Spring Boot khởi động chậm: startupProbe cho tối đa 5s x 60 = 300s trước khi liveness/readiness bắt đầu
+  startup:
+    path: /actuator/health
+    periodSeconds: 5
+    failureThreshold: 60
+  readiness:
+    path: /actuator/health
