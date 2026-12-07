@@ -2,27 +2,28 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   labels:
-    app: redis
-  name: redis
-  namespace: music
+    app: {{ .Values.app.name }}
+    app.kubernetes.io/part-of: music
+  name: {{ .Values.app.name }}
 spec:
+  revisionHistoryLimit: 3
   replicas: 1
   selector:
     matchLabels:
-      app: redis
+      app: {{ .Values.app.name }}
   template:
     metadata:
       labels:
-        app: redis
+        app: {{ .Values.app.name }}
     spec:
       containers:
-        - name: redis
-          image: redis:8-alpine
+        - name: {{ .Values.app.name }}
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
           command: ["sh", "-c"]
           args:
-            - exec redis-server --maxmemory 48mb --maxmemory-policy allkeys-lru --save "" --requirepass "$REDIS_PASSWORD"
+            - exec redis-server --maxmemory {{ .Values.maxmemory }} --maxmemory-policy allkeys-lru --save "" --requirepass "$REDIS_PASSWORD"
           ports:
-            - containerPort: 6379
+            - containerPort: {{ .Values.port }}
           env:
             - name: REDIS_PASSWORD
               valueFrom:
@@ -35,11 +36,7 @@ spec:
                   name: redis
                   key: redis
           resources:
-            requests:
-              cpu: 25m
-              memory: 32Mi
-            limits:
-              memory: 64Mi
+            {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
             allowPrivilegeEscalation: false
           readinessProbe:
@@ -48,20 +45,6 @@ spec:
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
-              port: 6379
+              port: {{ .Values.port }}
             periodSeconds: 20
----
-apiVersion: v1
-kind: Service
-metadata:
-  labels:
-    app: redis
-  name: redis
-  namespace: music
-spec:
-  selector:
-    app: redis
-  ports:
-    - port: 6379
-      targetPort: 6379
-      protocol: TCP
+
