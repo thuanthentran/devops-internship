@@ -5,7 +5,9 @@ metadata:
   namespace: music
 spec:
   template:
-    metadata: {}
+    metadata:
+      labels:
+        app: migrate
     spec:
       containers:
         - image: ghcr.io/amacneil/dbmate@sha256:fb4fe7cabfe98cf864d63ce083867f3c303a8c1a022fcd69081439425706e909
