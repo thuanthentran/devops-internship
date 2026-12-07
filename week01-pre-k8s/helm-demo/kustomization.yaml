@@ -1,0 +1,23 @@
+# Bước 5 (chỉ để RENDER và so sánh, KHÔNG apply): Kustomize gọi `helm template` cho chart k8s/app rồi vá kết quả.
+#   kubectl kustomize --enable-helm --load-restrictor=LoadRestrictionsNone helm-demo
+# (cờ LoadRestrictionsNone cần vì values nằm ngoài thư mục này; mặc định Kustomize chỉ đọc file trong/dưới nó)
+# Không `apply -k` vì web đã là một release Helm có lịch sử; apply YAML thường sẽ mất helm history/rollback.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: music
+
+helmGlobals:
+  chartHome: ../k8s        # thư mục chứa chart (k8s/app)
+
+helmCharts:
+  - name: app
+    releaseName: web
+    namespace: music
+    valuesFile: ../k8s/values/web.yaml
+
+# Thứ chart không cho cấu hình: thêm nhãn mà không sửa chart.
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: music
+    includeSelectors: false
+    includeTemplates: false

@@ -1,0 +1,72 @@
+# Kustomize cho mọi thứ KHÔNG phải workload Helm (5 service api/java/rust/python/web do Helm quản lý, xem k8s/app).
+# Đặt ở week01-pre-k8s/ để configMapGenerator đọc được db/migrations (Kustomize chỉ đọc file trong hoặc dưới thư mục của nó).
+# Không đưa vào đây: k8s/traefik_helmchartconfig.yaml (ns kube-system, transformer sẽ đóng dấu nhầm sang music),
+# k8s/ingress.yaml (đã thay bằng Gateway API), k8s/longhorn-values.yaml (values của Helm, không phải manifest),
+# k8s/cm_*.yaml (thay bằng configMapGenerator bên dưới).
+#
+# Xem trước:  kubectl kustomize .      So với cụm:  kubectl diff -k .
+# Áp dụng:    kubectl apply -k .       (Job không sửa được template: xoá job migrate, db-roles trước nếu tên ConfigMap sinh ra đổi)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Transformer: đóng dấu namespace lên mọi object (nên các file không cần ghi namespace).
+namespace: music
+
+resources:
+  - k8s/namespace.yaml
+  - k8s/gateway.yaml
+  - k8s/httproute_app.yaml
+  - k8s/httproute_node.yaml
+  - k8s/httproute_redirect.yaml
+  - k8s/netpol_default.yaml
+  - k8s/netpol_dns.yaml
+  - k8s/netpol_postgres.yaml
+  - k8s/netpol_redis.yaml
+  - k8s/netpol_traefik.yaml
+  - k8s/sts_postgres.yaml
+  - k8s/deployment_redis.yaml
+  - k8s/job_migration.yaml
+  - k8s/job_db_roles.yaml
+
+# Bước 4: ConfigMap sinh từ file thật. Tên có hậu tố băm; Kustomize tự sửa tên trong volumes của Job.
+# Tên (db-migrations, db-roles-sql) phải trùng tên mà Job đang tham chiếu.
+configMapGenerator:
+  - name: db-migrations
+    files:
+      - db/migrations/20261123000001_init_schema.sql
+      - db/migrations/20261123000002_add_albums.sql
+      - db/migrations/20261202000001_add_user.sql
+  - name: db-roles-sql
+    files:
+      - db-roles.sql=k8s/db-roles.sql
+
+# Bước 2: nhãn cho metadata của mọi object. includeSelectors/includeTemplates giữ false,
+# nếu không nhãn bị chèn vào selector (NetworkPolicy, StatefulSet: immutable) làm hỏng.
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: music
+    includeSelectors: false
+    includeTemplates: false
+
+# Bước 3: hai kiểu patch.
+patches:
+  # JSON 6902: chỉ rõ thao tác (op) và đường dẫn (path).
+  - target:
+      kind: Gateway
+      name: music
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          note: patched-by-kustomize
+  # Strategic merge: viết mảnh YAML giống object, Kustomize trộn vào.
+  - target:
+      kind: Deployment
+      name: redis
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: redis
+      spec:
+        revisionHistoryLimit: 3
