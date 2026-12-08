@@ -1,0 +1,14 @@
+injector:
+  enabled: false # ta dùng ESO, có cần sidecar injector không?
+
+server:
+  standalone:
+    enabled: true # 1 node, lưu xuống đĩa. KHÔNG bật "dev" (dữ liệu nằm trong RAM)
+  dataStorage:
+    size: 1Gi # vài bí mật thì cần rất ít
+    storageClass: longhorn
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 256Mi }
+ui:
+  enabled: true
