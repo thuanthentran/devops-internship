@@ -1,0 +1,132 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: db-api
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: db-api # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: api # khoá trong K8s Secret
+      remoteRef:
+        key: music/db-api # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: api # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: db-java
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: db-java # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: java # khoá trong K8s Secret
+      remoteRef:
+        key: music/db-java # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: java # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: db-rust
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: db-rust # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: rust # khoá trong K8s Secret
+      remoteRef:
+        key: music/db-rust # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: rust # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: db-python
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: db-python # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: python # khoá trong K8s Secret
+      remoteRef:
+        key: music/db-python # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: python # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: jwt
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: jwt # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: jwt # khoá trong K8s Secret
+      remoteRef:
+        key: music/jwt # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: jwt # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: postgres-superuser
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: postgres-superuser # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: POSTGRES_PASSWORD # khoá trong K8s Secret
+      remoteRef:
+        key: music/postgres-superuser # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: POSTGRES_PASSWORD # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: redis
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: redis # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: redis # khoá trong K8s Secret
+      remoteRef:
+        key: music/redis # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: redis # khoá trong Vault

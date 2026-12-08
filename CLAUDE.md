@@ -133,7 +133,7 @@ Bảng lộ trình (ảnh 7/12, không có ngày; giả định mỗi dòng ≈ 
 | 4 | Project 01: Three Domains to Deploy | Vài domain system chạy trên K8s, nodes AWS | 1 app (7 release Helm) + Gateway API chạy trên 1 node; chưa rõ "three domains" và nhiều node; chưa public (DNS còn trỏ Docker prod) |
 | 5 | Monitoring & Logging | Prometheus & **OpenSearch** | **Xong 8/12 trên K8s**: kube-prometheus-stack, alert, Fluent Bit + OpenSearch + Dashboards |
 | 6 | Backup & Restore | **Velero & Kanister** | **Xong 8/12 trên K8s**: Velero + Kanister, đều đã restore thử |
-| 7 | Security | **External Secrets, Vault**, DevSecOps | Mới có Ansible Vault + secret K8s tạo tay + NetworkPolicy (đã áp đủ và kiểm 7/12) |
+| 7 | Security | **External Secrets, Vault**, DevSecOps | Đang làm: Vault + ESO xong 8/12; còn bảo mật OpenSearch, DevSecOps |
 | 8 | CI/CD | Git và **Jenkins** | Có GitHub Actions + CD qua SSM cho Docker prod; chưa Jenkins, CD chưa chạm K8s |
 | 9-12 | DevOps practices; Project 02 AI Agent; Migration/Scalability/Reliability; Project 03 Kafka (tuỳ chọn) | | Chưa |
 
@@ -167,6 +167,13 @@ Helm và Kustomize (7/12), chia vai: **Helm** lo workload (5 service, redis, pos
 - Còn nợ: Kanister chưa có lịch, tên file cố định nên bị ghi đè; `pg_dump` không chứa role (cụm trống phải chạy Job `db-roles`); Pod dump cài `aws-cli` lúc chạy.
 - Nợ bảo mật: Pod không bị NetworkPolicy chặn mượn được quyền IAM của node; backup Velero chứa mọi Secret của `music` mà cả hai node đọc được.
 - Việc kế theo lộ trình: dòng 7, Security (External Secrets, Vault, DevSecOps).
+
+## Security trên K8s (dòng 7, đang làm từ 8/12)
+- Vault: chart `hashicorp/vault` 0.35.0, ns `vault`, values `k8s/security/vault.yaml` (standalone, storage `file`, PVC Longhorn 1Gi). **Sealed sau mỗi lần Pod restart** (kể cả stop/start máy): `kubectl -n vault exec -it vault-0 -- vault operator unseal`. Unseal key và root token do người dùng giữ trong trình quản lý mật khẩu, không bao giờ vào repo/chat. Cấu hình bên trong Vault ghi ở `security/setup-vault.sh` (chưa chạy thử nguyên file).
+- External Secrets Operator: chart 2.15.0, ns `external-secrets`, values `security/eso.yaml`. Trong `music`: SA `eso-music`, `SecretStore` `vault`, 7 `ExternalSecret` (`security/es-music.yaml`), đều nằm trong `kustomization.yaml`. Bí mật ở `secret/music/<tên Secret K8s>`.
+- 7 Secret (`db-*`, `jwt`, `redis`, `postgres-superuser`) do ESO làm chủ (`Owner`): sửa tay bằng `kubectl` bị ghi đè, xoá `ExternalSecret` là mất Secret. Đổi mật khẩu: sửa trong Vault, chờ đồng bộ (1h), restart Pod, với DB chạy lại Job `db-roles`. `ecr-pull` và `music-tls` vẫn tạo tay. `api-jwt` thừa đã xoá.
+- NetworkPolicy `security/netpol-vault.yaml` (ns `vault`): vào 8200 chỉ từ controller ESO. Apply bằng `kubectl apply -f`, **không** đưa vào `kustomization.yaml` (transformer đổi namespace thành `music`).
+- Còn nợ: Vault chạy HTTP (`tls_disable`), 1 mảnh unseal key, unseal tay, chưa thu hồi root token, Vault chưa nằm trong Velero. Còn của dòng 7: bật bảo mật OpenSearch, quét image/manifest trong CI (Trivy).
 
 ## Quy ước
 - Cấu trúc: `week01-pre-k8s/{apps/<app>,nginx,db,terraform,ansible}`, report ở `reports/YYYY-MM-DD.md`.

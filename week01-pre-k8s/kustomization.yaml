@@ -27,6 +27,10 @@ resources:
   - k8s/job_migration.yaml
   - k8s/job_db_roles.yaml
   - k8s/netpol_backup.yaml
+  # Secret lấy từ Vault qua External Secrets (cần ESO và Vault đã cài, xem k8s/security/)
+  - k8s/security/sa-eso-music.yaml
+  - k8s/security/secretstore-music.yaml
+  - k8s/security/es-music.yaml
 
 # Bước 4: ConfigMap sinh từ file thật. Tên có hậu tố băm; Kustomize tự sửa tên trong volumes của Job.
 # Tên (db-migrations, db-roles-sql) phải trùng tên mà Job đang tham chiếu.
