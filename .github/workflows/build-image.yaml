@@ -71,7 +71,7 @@ jobs:
           image-ref: music-${{ env.APP }}:${{ env.TAG }} # image vừa build ở máy runner, xem step "Build image"
           severity: HIGH,CRITICAL # mức nào đáng quan tâm
           ignore-unfixed: true # CVE chưa có bản vá thì bạn làm được gì?
-          exit-code: "0" # lần đầu chỉ báo cáo
+          exit-code: "1"
           format: table
           # gosu đến từ image postgres chính thức, chỉ hạ quyền lúc khởi động, không dùng TLS/HTTP
           skip-files: usr/local/bin/gosu
