@@ -8,7 +8,7 @@ spec:
     matchExpressions:
       - key: app
         operator: In
-        values: [api, java, rust, python, migrate, db-roles]
+        values: [api, java, rust, python, migrate, db-roles, pg-backup]
   policyTypes:
     - Egress
   egress:
@@ -37,7 +37,7 @@ spec:
             matchExpressions:
               - key: app
                 operator: In
-                values: [api, java, rust, python, migrate, db-roles]
+                values: [api, java, rust, python, migrate, db-roles, pg-backup]
       ports:
         - protocol: TCP
           port: 5432

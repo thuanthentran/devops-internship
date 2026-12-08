@@ -26,6 +26,7 @@ resources:
   - k8s/netpol_traefik.yaml
   - k8s/job_migration.yaml
   - k8s/job_db_roles.yaml
+  - k8s/netpol_backup.yaml
 
 # Bước 4: ConfigMap sinh từ file thật. Tên có hậu tố băm; Kustomize tự sửa tên trong volumes của Job.
 # Tên (db-migrations, db-roles-sql) phải trùng tên mà Job đang tham chiếu.

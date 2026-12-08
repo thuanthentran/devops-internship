@@ -1,0 +1,71 @@
+apiVersion: cr.kanister.io/v1alpha1
+kind: Blueprint
+metadata:
+  name: postgres-bp
+  namespace: kanister
+actions:
+  backup:
+    phases:
+      - func: KubeTask
+        name: pgDump
+        args:
+          namespace: "{{ .StatefulSet.Namespace }}"
+          image: postgres:18-alpine
+          podLabels:
+            app: pg-backup # nhãn mà NetworkPolicy vừa apply đang chọn
+          podOverride:
+            containers:
+              - name: container
+                env:
+                  - name: PGPASSWORD
+                    valueFrom:
+                      secretKeyRef: {
+                          name: postgres-superuser,
+                          key: POSTGRES_PASSWORD,
+                        } # xem env của StatefulSet postgres
+                  - name: AWS_DEFAULT_REGION
+                    value: ap-southeast-1
+                resources:
+                  requests: { cpu: 10m, memory: 64Mi }
+                  limits: { memory: 256Mi }
+          command:
+            - sh
+            - -c
+            - |
+              set -euo pipefail
+              apk add --no-cache aws-cli >/dev/null
+              pg_dump -h postgres -U music -d music -Fc \
+                | aws s3 cp - "s3://k8s-backup-bucket-380085/kanister/{{ .Options.file }}"
+  restore:
+    phases:
+      - func: KubeTask
+        name: pgRestore
+        args:
+          namespace: "{{ .StatefulSet.Namespace }}"
+          image: postgres:18-alpine
+          podLabels:
+            app: pg-backup # nhãn mà NetworkPolicy vừa apply đang chọn
+          podOverride:
+            containers:
+              - name: container
+                env:
+                  - name: PGPASSWORD
+                    valueFrom:
+                      secretKeyRef: {
+                          name: postgres-superuser,
+                          key: POSTGRES_PASSWORD,
+                        } # xem env của StatefulSet postgres
+                  - name: AWS_DEFAULT_REGION
+                    value: ap-southeast-1
+                resources:
+                  requests: { cpu: 10m, memory: 64Mi }
+                  limits: { memory: 256Mi }
+          command:
+            - sh
+            - -c
+            - |
+              set -euo pipefail
+              apk add --no-cache aws-cli >/dev/null
+              createdb -h postgres -U music music-restore          # tên database mới
+              aws s3 cp "s3://k8s-backup-bucket-380085/kanister/{{ .Options.file }}" - \
+                | pg_restore -h postgres -U music -d music-restore --exit-on-error

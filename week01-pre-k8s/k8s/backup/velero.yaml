@@ -9,6 +9,7 @@ configuration:
     - name: default
       provider: aws
       bucket: k8s-backup-bucket-380085
+      prefix: velero
       default: true
       config:
         region: ap-southeast-1
