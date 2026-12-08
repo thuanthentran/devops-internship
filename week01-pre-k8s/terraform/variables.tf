@@ -57,6 +57,11 @@ variable "backup_bucket" {
   default = "music-backup-bucket-380085"
 }
 
+variable "k8s_backup_bucket" {
+  type    = string
+  default = "k8s-backup-bucket-380085"
+}
+
 variable "ami_id" {
   description = "AMI Ubuntu 24.04 đã ghim (ubuntu-noble-24.04-amd64-server-20261108)"
   type        = string

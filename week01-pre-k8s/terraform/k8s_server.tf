@@ -24,6 +24,10 @@ module "k8s_instance" {
     size = 40
     type = "gp3"
   }
+  metadata_options = {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+  }
 
   tags = {
     Terraform   = "true"

@@ -1,0 +1,38 @@
+initContainers: # plugin được chép vào Velero lúc khởi động
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.14.5
+    volumeMounts:
+      - { mountPath: /target, name: plugins }
+
+configuration:
+  backupStorageLocation: # cất backup ở đâu
+    - name: default
+      provider: aws
+      bucket: k8s-backup-bucket-380085
+      prefix: velero
+      default: true
+      config:
+        region: ap-southeast-1
+  defaultVolumesToFsBackup: true # true/false: có mặc định copy dữ liệu mọi volume không
+
+credentials:
+  useSecret: false # ta dùng IAM role của node, có cần Secret chứa key không
+
+snapshotsEnabled: false # snapshot kiểu EBS, volume Longhorn không dùng được
+deployNodeAgent: true # cần để copy dữ liệu volume
+
+resources:
+  requests: { cpu: 20m, memory: 128Mi }
+  limits: { memory: 512Mi }
+
+nodeAgent:
+  resources:
+    requests: { cpu: 10m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+schedules:
+  music-daily:
+    schedule: "0 3 * * *" # cron, giờ UTC; bạn muốn chạy lúc nào máy thường đang bật?
+    template:
+      ttl: 72h # giữ 3 ngày, cùng định dạng với --ttl lúc nãy
+      includedNamespaces: [music]

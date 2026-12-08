@@ -132,7 +132,7 @@ Bảng lộ trình (ảnh 7/12, không có ngày; giả định mỗi dòng ≈ 
 | 3 | Deployment & StatefulSet | **Helm chart có StatefulSet** | Chart `postgres` (StatefulSet + headless Service) ở `week01-pre-k8s/k8s/postgres/`, đã thử `install`/`upgrade`/`rollback` ở ns `helm-test` (7/12, đã xoá); chart dùng chung `k8s/app` cho 5 service stateless, chart `redis` và `postgres` (7 release, 7/12); phần còn lại do Kustomize (đã `apply -k`) |
 | 4 | Project 01: Three Domains to Deploy | Vài domain system chạy trên K8s, nodes AWS | 1 app (7 release Helm) + Gateway API chạy trên 1 node; chưa rõ "three domains" và nhiều node; chưa public (DNS còn trỏ Docker prod) |
 | 5 | Monitoring & Logging | Prometheus & **OpenSearch** | **Xong 8/12 trên K8s**: kube-prometheus-stack, alert, Fluent Bit + OpenSearch + Dashboards |
-| 6 | Backup & Restore | **Velero & Kanister** | Chỉ có backup Postgres bằng script + S3 trên Docker |
+| 6 | Backup & Restore | **Velero & Kanister** | **Xong 8/12 trên K8s**: Velero + Kanister, đều đã restore thử |
 | 7 | Security | **External Secrets, Vault**, DevSecOps | Mới có Ansible Vault + secret K8s tạo tay + NetworkPolicy (đã áp đủ và kiểm 7/12) |
 | 8 | CI/CD | Git và **Jenkins** | Có GitHub Actions + CD qua SSM cho Docker prod; chưa Jenkins, CD chưa chạm K8s |
 | 9-12 | DevOps practices; Project 02 AI Agent; Migration/Scalability/Reliability; Project 03 Kafka (tuỳ chọn) | | Chưa |
@@ -158,8 +158,15 @@ Helm và Kustomize (7/12), chia vai: **Helm** lo workload (5 service, redis, pos
 - Logging (8/12): ns `logging`, values ở `k8s/logging/{opensearch,dashboards,fluent-bit}.yaml`; chart `opensearch/opensearch` 3.11.0 (release `opensearch`, 1 node, heap 768m, PVC 8Gi, ghim `rke2-server`), `opensearch/opensearch-dashboards` 3.10.0 (release `dashboards`), `fluent/fluent-bit` 0.59.0 (DaemonSet, index `k8s-YYYY.MM.DD`). **Plugin bảo mật tắt** (chỉ ClusterIP, xem bằng `kubectl -n logging port-forward svc/dashboards-opensearch-dashboards 5601:5601`).
 - Sau khi cài mới OpenSearch chạy `k8s/logging/setup-opensearch.sh` (index template không bản sao, ISM xoá sau 3 ngày, replica của index ISM). Index pattern `k8s-*` (`@timestamp`) tạo tay trên UI, không nằm trong Git. Script chưa chạy thử nguyên file (các lệnh đã chạy tay).
 - Còn nợ: bật bảo mật OpenSearch (phần Security), receiver email, kiểm chứng ISM xoá index (sớm nhất 11/12).
-- `ecr-pull` hết hạn sau 12 giờ: Pod mới trên node chưa có image sẽ `ImagePullBackOff`; tạo lại bằng `kubectl -n music create secret docker-registry ecr-pull ... --dry-run=client -o yaml | kubectl apply -f -`. Cụm chưa có backup Postgres.
-- Việc kế theo lộ trình: dòng 6, Backup & Restore (Velero, Kanister).
+- `ecr-pull` hết hạn sau 12 giờ: Pod mới trên node chưa có image sẽ `ImagePullBackOff`; tạo lại bằng `kubectl -n music create secret docker-registry ecr-pull ... --dry-run=client -o yaml | kubectl apply -f -`.
+
+## Backup & Restore trên K8s (dòng 6, xong 8/12)
+- Terraform (`s3_velero.tf`, `ec2-iam.tf`): bucket `k8s-backup-bucket-380085` (versioning, bản cũ xoá sau 5 ngày, không `expiration` vì Kopia dùng chung object); role node được đọc/ghi/xoá object. Hai node đặt IMDS hop limit 2 để Pod lấy được quyền IAM.
+- Velero: chart `12.2.5`, ns `velero`, values `k8s/backup/velero.yaml` (plugin AWS v1.14.5, node-agent, `defaultVolumesToFsBackup: true`, prefix `velero/`), lịch `velero-music-daily` 03:00 UTC giữ 72h, chỉ ns `music`. CLI ở dev box. Bản tự chạy theo lịch chưa kiểm (sớm nhất 9/12).
+- Kanister: chart `kanister-operator` 0.120.0, ns `kanister`, values `k8s/backup/kanister.yaml`; `kanister-rbac.yaml` (Role + RoleBinding trong `music`), `blueprint-postgres.yaml` (backup/restore bằng `KubeTask`, Pod nhãn `app: pg-backup`), `netpol_backup.yaml`. Chạy bằng `kubectl create -f backup/actionset-{backup,restore}.yaml`; file ở `s3://k8s-backup-bucket-380085/kanister/`. Restore tạo database `music-restore` (xoá sau khi thử; còn tồn tại thì lần sau `failed`).
+- Còn nợ: Kanister chưa có lịch, tên file cố định nên bị ghi đè; `pg_dump` không chứa role (cụm trống phải chạy Job `db-roles`); Pod dump cài `aws-cli` lúc chạy.
+- Nợ bảo mật: Pod không bị NetworkPolicy chặn mượn được quyền IAM của node; backup Velero chứa mọi Secret của `music` mà cả hai node đọc được.
+- Việc kế theo lộ trình: dòng 7, Security (External Secrets, Vault, DevSecOps).
 
 ## Quy ước
 - Cấu trúc: `week01-pre-k8s/{apps/<app>,nginx,db,terraform,ansible}`, report ở `reports/YYYY-MM-DD.md`.

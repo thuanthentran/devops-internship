@@ -1,0 +1,12 @@
+apiVersion: cr.kanister.io/v1alpha1
+kind: ActionSet
+metadata:
+  generateName: pg-backup- # mỗi lần chạy là một object mới
+  namespace: kanister
+spec:
+  actions:
+    - name: backup
+      blueprint: postgres-bp
+      object: { kind: statefulset, name: postgres, namespace: music }
+      options:
+        file: music-001.dump
