@@ -1,0 +1,9 @@
+opensearchHosts: "http://opensearch-cluster-master:9200"
+
+extraEnvs:
+  - name: DISABLE_SECURITY_DASHBOARDS_PLUGIN
+    value: "true"
+
+resources:
+  requests: { cpu: 50m, memory: 512Mi }
+  limits: { cpu: "1", memory: 1Gi } # mặc định limit CPU 100m, khởi động rất chậm

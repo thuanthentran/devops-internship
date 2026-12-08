@@ -1,0 +1,23 @@
+singleNode: true # chart mặc định dựng cụm 3 node
+replicas: 1
+protocol: http # vì tắt bảo mật nên không có TLS
+
+# Heap của JVM: Xms = Xmx, khoảng một nửa request; phần còn lại cho cache của OS
+opensearchJavaOpts: "-Xms768m -Xmx768m"
+
+extraEnvs:
+  - name: DISABLE_INSTALL_DEMO_CONFIG
+    value: "true"
+  - name: DISABLE_SECURITY_PLUGIN
+    value: "true" # chỉ cho lab: ai vào được cổng 9200 là đọc, xoá được hết
+
+nodeSelector:
+  kubernetes.io/hostname: rke2-server # node còn đủ RAM
+
+resources:
+  requests: { cpu: 100m, memory: 1536Mi } # mặc định chart xin 1000m CPU, sẽ Pending
+  limits: { memory: 2Gi }
+
+persistence:
+  storageClass: longhorn
+  size: 8Gi
