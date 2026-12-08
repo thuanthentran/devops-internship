@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn -q package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup --system spring && adduser --system --ingroup spring spring
+RUN apk upgrade --no-cache &&addgroup --system spring && adduser --system --ingroup spring spring
 USER spring:spring
 WORKDIR /app
 COPY --from=build /build/target/*.jar app.jar

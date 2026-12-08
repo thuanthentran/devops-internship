@@ -73,6 +73,8 @@ jobs:
           ignore-unfixed: true # CVE chưa có bản vá thì bạn làm được gì?
           exit-code: "0" # lần đầu chỉ báo cáo
           format: table
+          # gosu đến từ image postgres chính thức, chỉ hạ quyền lúc khởi động, không dùng TLS/HTTP
+          skip-files: usr/local/bin/gosu
 
       - name: Configure AWS credentials
         if: inputs.push && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
