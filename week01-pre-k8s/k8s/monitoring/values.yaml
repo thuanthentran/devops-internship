@@ -1,10 +1,10 @@
 fullnameOverride: kps
 
 # RKE2 chỉ mở metrics của các thành phần này trên 127.0.0.1, để bật sẽ báo target DOWN
-kubeControllerManager: {enabled: false}
-kubeScheduler: {enabled: false}
-kubeEtcd: {enabled: false}
-kubeProxy: {enabled: false}
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeProxy: { enabled: false }
 defaultRules:
   rules:
     etcd: false
@@ -14,45 +14,49 @@ defaultRules:
     kubeSchedulerRecording: false
 
 alertmanager:
-  enabled: false          # lát sau
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 128Mi } # lát sau
 
 prometheusOperator:
   resources:
-    requests: {cpu: 20m, memory: 64Mi}
-    limits: {memory: 192Mi}
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { memory: 192Mi }
 
 prometheus:
   prometheusSpec:
     retention: 3d
     retentionSize: 4GB
     resources:
-      requests: {cpu: 100m, memory: 512Mi}
-      limits: {memory: 1Gi}
+      requests: { cpu: 100m, memory: 512Mi }
+      limits: { memory: 1Gi }
     storageSpec:
       volumeClaimTemplate:
         spec:
           storageClassName: longhorn
           accessModes: [ReadWriteOnce]
           resources:
-            requests: {storage: 5Gi}
+            requests: { storage: 5Gi }
 
 grafana:
   admin:
-    existingSecret: grafana-admin    # mật khẩu không vào Git
+    existingSecret: grafana-admin # mật khẩu không vào Git
   resources:
-    requests: {cpu: 50m, memory: 256Mi}
-    limits: {memory: 512Mi}
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 512Mi }
   sidecar:
     resources:
-      requests: {cpu: 10m, memory: 64Mi}
-      limits: {memory: 128Mi}
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 128Mi }
 
 kube-state-metrics:
   resources:
-    requests: {cpu: 10m, memory: 64Mi}
-    limits: {memory: 128Mi}
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 128Mi }
 
 prometheus-node-exporter:
   resources:
-    requests: {cpu: 10m, memory: 32Mi}   # phải lọt vào 75m còn lại của rke2-server
-    limits: {memory: 64Mi}
+    requests: { cpu: 10m, memory: 32Mi } # phải lọt vào 75m còn lại của rke2-server
+    limits: { memory: 64Mi }

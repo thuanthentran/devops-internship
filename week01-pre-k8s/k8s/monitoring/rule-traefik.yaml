@@ -1,0 +1,42 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: music-traffic
+  namespace: monitoring
+  labels:
+    release: kps # 1. giống bài PodMonitor
+spec:
+  groups:
+    - name: music-traffic
+      rules:
+        - alert: MusicHigh5xxRate
+          expr: |
+            sum by (app) (label_replace(rate(traefik_service_requests_total{code=~"5.."}[2m]),
+              "app", "$1", "service", ".*-svc-music-(.+)-0@.*"))
+            /
+            sum by (app) (label_replace(rate(traefik_service_requests_total[2m]),
+              "app", "$1", "service", ".*-svc-music-(.+)-0@.*"))
+            > 0.05
+          for: 1m # 3. lỗi phải kéo dài bao lâu mới báo (thử 1m)
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.app }}: tỉ lệ lỗi 5xx trên 5%"
+        - alert: MusicEdge5xxRate
+          expr: |
+            sum(rate(traefik_entrypoint_requests_total{entrypoint="websecure",code=~"5.."}[2m]))
+            /
+            sum(rate(traefik_entrypoint_requests_total{entrypoint="websecure"}[2m]))
+            > 0.05
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Hơn 5% request vào Traefik bị lỗi 5xx"
+        - alert: MusicDeploymentDown
+          expr: kube_deployment_status_replicas_available{namespace="music"} == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.deployment }} không còn Pod nào chạy được"
