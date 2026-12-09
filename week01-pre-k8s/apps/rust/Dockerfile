@@ -12,6 +12,7 @@ RUN touch src/main.rs && cargo build --release --locked
 FROM debian:bookworm-slim
 # curl chỉ để healthcheck trong compose.
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --no-create-home rust
