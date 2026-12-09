@@ -4,4 +4,4 @@ app:
 
 image:
   uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-web"
-  tag: "0ac36d9"
+  tag: "e0914dc"
