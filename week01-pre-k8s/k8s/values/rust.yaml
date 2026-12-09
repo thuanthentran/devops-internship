@@ -2,7 +2,7 @@ app:
   name: rust
 image:
   uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-rust"
-  tag: "1eb83b5"
+  tag: "e0914dc"
 env:
   - name: POSTGRES_USER
     value: music_rust

@@ -2,7 +2,7 @@ app:
   name: java
 image:
   uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-java"
-  tag: "1eb83b5"
+  tag: "e0914dc"
 env:
   - name: POSTGRES_USER
     value: music_java

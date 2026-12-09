@@ -3,7 +3,7 @@ app:
 replicasCount: 1
 image:
   uri: 879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-api
-  tag: "7f2f9da"
+  tag: "e0914dc"
 service:
   port: 3000
 env:

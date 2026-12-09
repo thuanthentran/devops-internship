@@ -2,7 +2,7 @@ app:
   name: python
 image:
   uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-python"
-  tag: "c9cc428"
+  tag: "e0914dc"
 env:
   - name: POSTGRES_USER
     value: music_python

@@ -133,7 +133,7 @@ Bảng lộ trình (ảnh 7/12, không có ngày; giả định mỗi dòng ≈ 
 | 4 | Project 01: Three Domains to Deploy | Vài domain system chạy trên K8s, nodes AWS | 1 app (7 release Helm) + Gateway API chạy trên 1 node; chưa rõ "three domains" và nhiều node; chưa public (DNS còn trỏ Docker prod) |
 | 5 | Monitoring & Logging | Prometheus & **OpenSearch** | **Xong 8/12 trên K8s**: kube-prometheus-stack, alert, Fluent Bit + OpenSearch + Dashboards |
 | 6 | Backup & Restore | **Velero & Kanister** | **Xong 8/12 trên K8s**: Velero + Kanister, đều đã restore thử |
-| 7 | Security | **External Secrets, Vault**, DevSecOps | Đang làm: Vault + ESO xong 8/12; còn bảo mật OpenSearch, DevSecOps |
+| 7 | Security | **External Secrets, Vault**, DevSecOps | Đang làm: Vault + ESO, Trivy quét image xong 8/12; còn bảo mật OpenSearch, Trivy quét cấu hình |
 | 8 | CI/CD | Git và **Jenkins** | Có GitHub Actions + CD qua SSM cho Docker prod; chưa Jenkins, CD chưa chạm K8s |
 | 9-12 | DevOps practices; Project 02 AI Agent; Migration/Scalability/Reliability; Project 03 Kafka (tuỳ chọn) | | Chưa |
 
@@ -166,14 +166,24 @@ Helm và Kustomize (7/12), chia vai: **Helm** lo workload (5 service, redis, pos
 - Kanister: chart `kanister-operator` 0.120.0, ns `kanister`, values `k8s/backup/kanister.yaml`; `kanister-rbac.yaml` (Role + RoleBinding trong `music`), `blueprint-postgres.yaml` (backup/restore bằng `KubeTask`, Pod nhãn `app: pg-backup`), `netpol_backup.yaml`. Chạy bằng `kubectl create -f backup/actionset-{backup,restore}.yaml`; file ở `s3://k8s-backup-bucket-380085/kanister/`. Restore tạo database `music-restore` (xoá sau khi thử; còn tồn tại thì lần sau `failed`).
 - Còn nợ: Kanister chưa có lịch, tên file cố định nên bị ghi đè; `pg_dump` không chứa role (cụm trống phải chạy Job `db-roles`); Pod dump cài `aws-cli` lúc chạy.
 - Nợ bảo mật: Pod không bị NetworkPolicy chặn mượn được quyền IAM của node; backup Velero chứa mọi Secret của `music` mà cả hai node đọc được.
-- Việc kế theo lộ trình: dòng 7, Security (External Secrets, Vault, DevSecOps).
+- Việc kế theo lộ trình (lúc đó): dòng 7, Security, xem mục dưới.
 
 ## Security trên K8s (dòng 7, đang làm từ 8/12)
 - Vault: chart `hashicorp/vault` 0.35.0, ns `vault`, values `k8s/security/vault.yaml` (standalone, storage `file`, PVC Longhorn 1Gi). **Sealed sau mỗi lần Pod restart** (kể cả stop/start máy): `kubectl -n vault exec -it vault-0 -- vault operator unseal`. Unseal key và root token do người dùng giữ trong trình quản lý mật khẩu, không bao giờ vào repo/chat. Cấu hình bên trong Vault ghi ở `security/setup-vault.sh` (chưa chạy thử nguyên file).
 - External Secrets Operator: chart 2.15.0, ns `external-secrets`, values `security/eso.yaml`. Trong `music`: SA `eso-music`, `SecretStore` `vault`, 7 `ExternalSecret` (`security/es-music.yaml`), đều nằm trong `kustomization.yaml`. Bí mật ở `secret/music/<tên Secret K8s>`.
 - 7 Secret (`db-*`, `jwt`, `redis`, `postgres-superuser`) do ESO làm chủ (`Owner`): sửa tay bằng `kubectl` bị ghi đè, xoá `ExternalSecret` là mất Secret. Đổi mật khẩu: sửa trong Vault, chờ đồng bộ (1h), restart Pod, với DB chạy lại Job `db-roles`. `ecr-pull` và `music-tls` vẫn tạo tay. `api-jwt` thừa đã xoá.
 - NetworkPolicy `security/netpol-vault.yaml` (ns `vault`): vào 8200 chỉ từ controller ESO. Apply bằng `kubectl apply -f`, **không** đưa vào `kustomization.yaml` (transformer đổi namespace thành `music`).
-- Còn nợ: Vault chạy HTTP (`tls_disable`), 1 mảnh unseal key, unseal tay, chưa thu hồi root token, Vault chưa nằm trong Velero. Còn của dòng 7: bật bảo mật OpenSearch, quét image/manifest trong CI (Trivy).
+- Còn nợ: Vault chạy HTTP (`tls_disable`), 1 mảnh unseal key, unseal tay, chưa thu hồi root token, Vault chưa nằm trong Velero. Còn của dòng 7: bật bảo mật OpenSearch, Trivy quét cấu hình (Dockerfile, manifest, Terraform).
+- Trivy quét image (8/12, nhánh `feat/ci-trivy`): step `Scan image` trong `build-image.yaml` (`trivy-action` ghim commit SHA, `HIGH,CRITICAL`, `ignore-unfixed`, `exit-code: "1"`, đứng trước bước đăng nhập AWS nên image lỗi không được push). `skip-files: usr/local/bin/gosu` là ngoại lệ có chủ ý (gosu của image postgres chính thức, chỉ hạ quyền lúc khởi động). Dockerfile chạy `apk upgrade`/`apt-get upgrade`, image `api` không còn `npm`, `python` không còn `pip`. CVE mới có thể làm CI đỏ dù code không đổi. Đã merge 9/12 (PR #74); tag trong `k8s/values/` vẫn là image cũ.
+
+## Ba hệ thống nghiệp vụ cho Project 01 (chốt tạm 9/12, chờ mentor)
+- "Three domains" = 3 hệ thống nghiệp vụ: **Odoo**, **Apache Fineract**, và một hệ tự chọn, tạm chọn **WordPress** (Odoo eLearning chỉ là module của Odoo; Moodle nặng hơn). Người dùng sẽ hỏi mentor sau 9/12. **Trước khi có kết quả thì tiếp tục với app nhạc.**
+- Tài nguyên (ước lượng, chưa đo): Odoo 1-1,5GB, Fineract 1,5-2,5GB, WordPress + DB 0,5-0,8GB, trên cụm 4 vCPU/12GB đã chạy monitoring, logging, Vault, Longhorn. Nhiều khả năng cần thêm/nâng node. Đo thực tế sau khi gỡ app, trước khi quyết.
+- DB: WordPress chỉ MySQL/MariaDB, Odoo chỉ PostgreSQL, Fineract dùng được cả hai. Cần thêm blueprint Kanister cho MariaDB.
+- Backup phải gồm cả DB lẫn file (filestore Odoo, `wp-content`), khớp thời điểm.
+- Fineract khó nhất: Java khởi động chậm, tạo sẵn DB tenant, UI (Mifos) là app riêng.
+- CI/CD và Trivy: app dựng sẵn không có code để build; giữ app nhạc làm đối tượng cho Jenkins hoặc build image Odoo kèm addon riêng. CVE trong image bên thứ ba không tự vá được.
+- Khi chuyển: chỉ gỡ app nhạc khỏi cụm, giữ code/chart/image; đây là triển khai mới, không migrate dữ liệu. Thứ tự: Odoo, WordPress, Fineract; mỗi hệ đủ backup, secret, NetworkPolicy, monitoring rồi mới sang hệ sau.
 
 ## Quy ước
 - Cấu trúc: `week01-pre-k8s/{apps/<app>,nginx,db,terraform,ansible}`, report ở `reports/YYYY-MM-DD.md`.
