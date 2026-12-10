@@ -12,3 +12,7 @@ spec:
         enabled: true   # Traefik đọc Gateway/HTTPRoute (Ingress vẫn chạy song song)
     gateway:
       enabled: false    # Gateway tự viết trong namespace music
+    logs:
+      access:
+        enabled: true
+        format: json
