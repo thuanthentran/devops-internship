@@ -14,11 +14,33 @@ config:
   outputs: |
     [OUTPUT]
         Name opensearch
-        Match kube.*
+        Match_Regex ^kube\..*_kube-system_rke2-traefik-.*
         Host opensearch-cluster-master.logging.svc
         Port 9200
         Logstash_Format On
-        Logstash_Prefix k8s
+        Logstash_Prefix k8s-traefik
+        Suppress_Type_Name On
+        Replace_Dots On
+        Trace_Error On
+        Retry_Limit 5
+    [OUTPUT]
+        Name opensearch
+        Match_Regex ^kube\..*_music_.*
+        Host opensearch-cluster-master.logging.svc
+        Port 9200
+        Logstash_Format On
+        Logstash_Prefix k8s-app
+        Suppress_Type_Name On
+        Replace_Dots On
+        Trace_Error On
+        Retry_Limit 5
+    [OUTPUT]
+        Name opensearch
+        Match_Regex ^(?!.*(_kube-system_rke2-traefik-|_music_)).*
+        Host opensearch-cluster-master.logging.svc
+        Port 9200
+        Logstash_Format On
+        Logstash_Prefix k8s-system
         Suppress_Type_Name On
         Replace_Dots On
         Trace_Error On

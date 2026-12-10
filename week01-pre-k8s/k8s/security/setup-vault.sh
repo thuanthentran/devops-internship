@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cấu hình Vault cho ns music: KV v2, policy chỉ đọc, Kubernetes auth và role cho ESO.
+# Cấu hình Vault cho ns music và monitoring: KV v2, policy chỉ đọc, Kubernetes auth và role cho ESO.
 # Không chứa bí mật, chạy lại được.
 #
 # Trước khi chạy (làm tay):
@@ -19,6 +19,7 @@ if ! v secrets list | grep -q '^secret/'; then
 fi
 
 v policy write eso-music - < policy-eso-music.hcl
+v policy write eso-monitoring - < policy-eso-monitoring.hcl
 
 if ! v auth list | grep -q '^kubernetes/'; then
   v auth enable kubernetes
@@ -29,3 +30,8 @@ v write auth/kubernetes/role/eso-music \
   bound_service_account_names=eso-music \
   bound_service_account_namespaces=music \
   audience=vault policies=eso-music ttl=1h
+
+v write auth/kubernetes/role/eso-monitoring \
+  bound_service_account_names=eso-monitoring \
+  bound_service_account_namespaces=monitoring \
+  audience=vault policies=eso-monitoring ttl=1h

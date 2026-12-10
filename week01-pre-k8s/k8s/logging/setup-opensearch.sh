@@ -14,13 +14,13 @@ os() { # os METHOD PATH [JSON]
 os PUT _index_template/k8s-logs \
   '{"index_patterns":["k8s-*"],"template":{"settings":{"number_of_shards":1,"number_of_replicas":0}}}'
 
-# 2. ISM: xoá index k8s-* sau 3 ngày. Policy đã có thì bỏ qua (muốn sửa phải kèm if_seq_no)
+# 2. ISM: xoá index k8s-* sau 7 ngày. Policy đã có thì bỏ qua (muốn sửa phải kèm if_seq_no)
 if os GET _plugins/_ism/policies/k8s-retention >/dev/null 2>&1; then
   echo "policy k8s-retention đã có, bỏ qua"
 else
-  os PUT _plugins/_ism/policies/k8s-retention '{"policy":{"description":"delete k8s logs after 3 days","default_state":"hot",
+  os PUT _plugins/_ism/policies/k8s-retention '{"policy":{"description":"delete k8s logs after 7 days","default_state":"hot",
     "states":[
-      {"name":"hot","actions":[],"transitions":[{"state_name":"delete","conditions":{"min_index_age":"3d"}}]},
+      {"name":"hot","actions":[],"transitions":[{"state_name":"delete","conditions":{"min_index_age":"7d"}}]},
       {"name":"delete","actions":[{"delete":{}}],"transitions":[]}],
     "ism_template":[{"index_patterns":["k8s-*"],"priority":1}]}}'
 fi
