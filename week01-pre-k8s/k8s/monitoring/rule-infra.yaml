@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: music-infra
+  namespace: monitoring
+  labels:
+    release: kps # 1. giống bài PodMonitor
+spec:
+  groups:
+    - name: infra
+      labels:
+        team: infra
+      rules:
+        - alert: PodDeleted
+          expr: max_over_time(kube_pod_info[5m]) unless on (uid) kube_pod_info
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} Deleted"
