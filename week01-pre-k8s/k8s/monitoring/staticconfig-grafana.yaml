@@ -1,0 +1,13 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: grafana
+  namespace: monitoring
+  labels:
+    release: kps
+spec:
+  staticConfigs:
+    - labels:
+        job: grafana-static
+      targets:
+        - kps-grafana.monitoring.svc.cluster.local:80
