@@ -77,6 +77,25 @@ spec:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
+  name: db-exporter
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: db-exporter
+    creationPolicy: Owner
+  data:
+    - secretKey: exporter
+      remoteRef:
+        key: music/db-exporter
+        property: exporter
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
   name: jwt
   namespace: music
 spec:

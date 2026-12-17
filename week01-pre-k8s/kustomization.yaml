@@ -27,6 +27,7 @@ resources:
   - k8s/job_migration.yaml
   - k8s/job_db_roles.yaml
   - k8s/netpol_backup.yaml
+  - k8s/netpol_exporter.yaml
   # Secret lấy từ Vault qua External Secrets (cần ESO và Vault đã cài, xem k8s/security/)
   - k8s/security/sa-eso-music.yaml
   - k8s/security/secretstore-music.yaml

@@ -1,0 +1,24 @@
+# Prometheus (ns monitoring) được scrape exporter ở cổng 8000; ngoài ra không ai vào.
+# Egress exporter -> postgres đã nằm trong netpol_postgres.yaml (danh sách app), DNS trong netpol_dns.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: netpol-exporter
+  namespace: music
+spec:
+  podSelector:
+    matchLabels:
+      app: exporter
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 8000
