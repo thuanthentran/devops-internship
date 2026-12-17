@@ -2,7 +2,7 @@ app:
   name: exporter
 image:
   uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-exporter"
-  tag: "CHANGEME"   # điền sha7 sau khi CI build xong
+  tag: "0a4bb6f"   # điền sha7 sau khi CI build xong
 service:
   port: 8000
   portName: metrics
