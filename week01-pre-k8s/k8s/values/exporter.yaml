@@ -1,0 +1,27 @@
+app:
+  name: exporter
+image:
+  uri: "879601755746.dkr.ecr.ap-southeast-1.amazonaws.com/music-exporter"
+  tag: "CHANGEME"   # điền sha7 sau khi CI build xong
+service:
+  port: 8000
+  portName: metrics
+env:
+  - name: POSTGRES_USER
+    value: music_exporter
+  - name: POSTGRES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: db-exporter
+        key: exporter
+  - name: POSTGRES_DB
+    value: music
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+probes:
+  readiness:
+    path: /health

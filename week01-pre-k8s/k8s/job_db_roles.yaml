@@ -54,6 +54,11 @@ spec:
                 secretKeyRef:
                   name: db-python
                   key: python
+            - name: EXPORTER_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-exporter
+                  key: exporter
             - name: RUST_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
