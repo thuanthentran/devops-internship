@@ -1,6 +1,6 @@
 # Kế hoạch học Logging từ đầu (bắt đầu 21/12)
 
-Cập nhật lần cuối: 2026-12-21. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Bước kế: H (E chờ kiểm chứng xoá sau 22/12 08:30 VN).
+Cập nhật lần cuối: 2026-12-22. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Bước kế: H.
 
 Coi như chưa biết gì về logging, đi theo hành trình của một dòng log: sinh ra → thu → lưu → xoá → tìm → vẽ → báo → bảo vệ → so sánh. Mỗi checkpoint cần đủ ba thứ: **câu hỏi tự trả lời** (bằng lời mình), **thao tác trên cụm**, **bằng chứng** (lệnh hoặc ảnh). Ghi chú vào `NOTE.md`, cuối ngày chép tóm tắt sang `reports/`.
 
@@ -12,9 +12,9 @@ Coi như chưa biết gì về logging, đi theo hành trình của một dòng 
 | B | Hình dạng log (JSON, chữ, đa dòng) | `[x]` xong 21/12 | |
 | C | Thu thập: Fluent Bit | `[x]` xong 21/12 | chia index |
 | D | Lưu trữ: OpenSearch (index, shard, replica) | `[x]` xong 21/12 | |
-| E | Vòng đời: ISM | `[~]` đang làm 21/12 | đã đọc policy, explain; chờ máy bật lại sau 22/12 08:30 VN, so với ~/ism-truoc.txt |
+| E | Vòng đời: ISM | `[x]` xong 22/12 | ISM đã xoá 3 index ngày 15/12 (kiểm lúc 08:53 VN) |
 | F | Truy vấn (Discover, DQL, Lucene) | `[x]` xong 21/12 | phát hiện xung đột mapping `ts` làm rớt log system |
-| G | Dashboard, đưa vào Git | `[x]` xong 21/12 | `dashboards/traefik.ndjson` (export.sh, import.sh); biểu đồ 1 chưa tách theo status |
+| G | Dashboard, đưa vào Git | `[x]` xong 21/12 | `dashboards/traefik.ndjson` (export.sh, import.sh); biểu đồ status đã tách theo mã (22/12) |
 | H | Cảnh báo theo log, ngưỡng từng loại, vào Git | `[ ]` | ngưỡng theo loại ra Slack |
 | I | Bảo mật OpenSearch | `[ ]` | bật security |
 | J | So sánh Loki và ELK, tổng kết | `[ ]` | Loki vs ELK |
@@ -76,8 +76,8 @@ Làm A–H trước, I để cuối vì có thể làm log ngừng chảy.
 ## Việc chờ kiểm chứng và nợ phát hiện (21/12)
 
 **Chờ kiểm chứng (cùng một lần bật máy sau 22/12 08:30 giờ VN):**
-- [ ] E: các index `k8s-*-2026.12.15` đã bị ISM xoá (so với `~/ism-truoc.txt`); nếu còn thì đọc `_plugins/_ism/explain/<index>` trước khi xoá tay. Bật càng muộn thì xoá càng nhiều (16/12 hết hạn 23/12 08:33, 17/12 hết hạn 24/12 15:21).
-- [ ] Xung đột mapping `ts`: đã `PUT _index_template/k8s-logs` thêm `ts: keyword` (21/12) và sửa `setup-opensearch.sh` cho khớp. Index ngày 21/12 vẫn `float` nên còn rớt log etcd đến hết ngày. Kiểm: `_mapping/field/ts` của index ngày mới phải `keyword`; `kubectl -n logging logs fluent-bit-k55sn --since=30m | grep -c mapper_parsing_exception` phải `0`.
+- [x] E (22/12 08:53 VN, đã xoá cả 3): các index `k8s-*-2026.12.15` đã bị ISM xoá (so với `~/ism-truoc.txt`); nếu còn thì đọc `_plugins/_ism/explain/<index>` trước khi xoá tay. Bật càng muộn thì xoá càng nhiều (16/12 hết hạn 23/12 08:33, 17/12 hết hạn 24/12 15:21).
+- [x] (22/12: index mới là `keyword`, 0 lỗi mapper trong 30 phút ở cả 2 Pod Fluent Bit) Xung đột mapping `ts`: đã `PUT _index_template/k8s-logs` thêm `ts: keyword` (21/12) và sửa `setup-opensearch.sh` cho khớp. Index ngày 21/12 vẫn `float` nên còn rớt log etcd đến hết ngày. Kiểm: `_mapping/field/ts` của index ngày mới phải `keyword`; `kubectl -n logging logs fluent-bit-k55sn --since=30m | grep -c mapper_parsing_exception` phải `0`.
 
 **Nợ ở Fluent Bit (`fluent-bit.yaml`, chưa sửa):**
 - `Retry_Limit 5`: lỗi tạm (OpenSearch chưa lên lúc bật máy) làm rớt bản ghi. Lỗi vĩnh viễn (mapping 400) thì thử lại vô ích, nên sửa gốc trước rồi mới nâng giới hạn.
