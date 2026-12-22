@@ -10,9 +10,12 @@ os() { # os METHOD PATH [JSON]
   echo
 }
 
-# 1. Index log mới: 1 shard, không bản sao (cụm chỉ có 1 node)
+# 1. Index log mới: 1 shard, không bản sao (cụm chỉ có 1 node).
+#    `ts` ép kiểu keyword: log external-secrets ghi ts là số, log etcd ghi ts là chuỗi ngày giờ;
+#    để OpenSearch tự đoán thì kiểu float thắng và etcd bị từ chối (mapper_parsing_exception, log rớt).
+#    Lưu ý: PUT thay cả template nên phải ghi lại settings. Chỉ áp cho index tạo sau.
 os PUT _index_template/k8s-logs \
-  '{"index_patterns":["k8s-*"],"template":{"settings":{"number_of_shards":1,"number_of_replicas":0}}}'
+  '{"index_patterns":["k8s-*"],"template":{"settings":{"number_of_shards":1,"number_of_replicas":0},"mappings":{"properties":{"ts":{"type":"keyword"}}}}}'
 
 # 2. ISM: xoá index k8s-* sau 7 ngày. Policy đã có thì bỏ qua (muốn sửa phải kèm if_seq_no)
 if os GET _plugins/_ism/policies/k8s-retention >/dev/null 2>&1; then
