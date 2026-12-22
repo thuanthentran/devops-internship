@@ -1,0 +1,49 @@
+{
+  "type": "monitor",
+  "name": "traefik-5xx",
+  "monitor_type": "query_level_monitor",
+  "enabled": true,
+  "schedule": { "period": { "interval": 1, "unit": "MINUTES" } },
+  "inputs": [
+    {
+      "search": {
+        "indices": ["k8s-traefik-*"],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                { "range": { "@timestamp": { "gte": "{{period_end}}||-5m", "lt": "{{period_end}}" } } },
+                { "range": { "DownstreamStatus": { "gte": 500 } } }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "query_level_trigger": {
+        "id": "zVMXX6IBThPpuyVgHouN",
+        "name": "traefik-5xx-qua-5-lan",
+        "severity": "1",
+        "condition": { "script": { "source": "ctx.results[0].hits.total.value > 5", "lang": "painless" } },
+        "actions": [
+          {
+            "id": "notification865513",
+            "name": "Slack messages",
+            "destination_id": "__CHANNEL_ID__",
+            "subject_template": { "source": "Alerting Notification action", "lang": "mustache" },
+            "message_template": {
+              "source": "Loi he thong: {{ctx.results.0.hits.total.value}} request 5xx qua Traefik trong 5 phut",
+              "lang": "mustache"
+            },
+            "throttle_enabled": true,
+            "throttle": { "value": 10, "unit": "MINUTES" }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "type": "monitor",
+  "name": "traefik-login-401-theo-ip",
+  "monitor_type": "bucket_level_monitor",
+  "enabled": true,
+  "schedule": { "period": { "interval": 1, "unit": "MINUTES" } },
+  "inputs": [
+    {
+      "search": {
+        "indices": ["k8s-traefik-*"],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                { "range": { "@timestamp": { "gte": "{{period_end}}||-5m", "lt": "{{period_end}}" } } },
+                { "term": { "DownstreamStatus": 401 } },
+                { "term": { "RequestPath.keyword": "/api/auth/login" } }
+              ]
+            }
+          },
+          "aggregations": {
+            "theo_ip": {
+              "composite": { "sources": [{ "ip": { "terms": { "field": "ClientHost.keyword" } } }] }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "bucket_level_trigger": {
+        "id": "XXm1m6IBIGTNtLoznwFR",
+        "name": "login-401-qua-10-lan",
+        "severity": "1",
+        "condition": {
+          "buckets_path": { "_count": "_count" },
+          "parent_bucket_path": "theo_ip",
+          "script": { "source": "params._count > 10", "lang": "painless" },
+          "gap_policy": "skip"
+        },
+        "actions": [
+          {
+            "id": "notification217437",
+            "name": "Trigger Slack",
+            "destination_id": "__CHANNEL_ID__",
+            "subject_template": { "source": "Alerting Notification action", "lang": "mustache" },
+            "message_template": {
+              "source": "Nghi do mat khau: dang nhap sai (401) tren 10 lan trong 5 phut\n{{#ctx.newAlerts}}- IP: {{bucket_keys}}{{/ctx.newAlerts}}",
+              "lang": "mustache"
+            },
+            "throttle_enabled": false,
+            "action_execution_policy": {
+              "action_execution_scope": { "per_alert": { "actionable_alerts": ["NEW"] } }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
