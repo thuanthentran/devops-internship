@@ -1,6 +1,6 @@
 # Kế hoạch học Logging từ đầu (bắt đầu 21/12)
 
-Cập nhật lần cuối: 2026-12-22. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Bước kế: H.
+Cập nhật lần cuối: 2026-12-22. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Bước kế: I.
 
 Coi như chưa biết gì về logging, đi theo hành trình của một dòng log: sinh ra → thu → lưu → xoá → tìm → vẽ → báo → bảo vệ → so sánh. Mỗi checkpoint cần đủ ba thứ: **câu hỏi tự trả lời** (bằng lời mình), **thao tác trên cụm**, **bằng chứng** (lệnh hoặc ảnh). Ghi chú vào `NOTE.md`, cuối ngày chép tóm tắt sang `reports/`.
 
@@ -15,7 +15,7 @@ Coi như chưa biết gì về logging, đi theo hành trình của một dòng 
 | E | Vòng đời: ISM | `[x]` xong 22/12 | ISM đã xoá 3 index ngày 15/12 (kiểm lúc 08:53 VN) |
 | F | Truy vấn (Discover, DQL, Lucene) | `[x]` xong 21/12 | phát hiện xung đột mapping `ts` làm rớt log system |
 | G | Dashboard, đưa vào Git | `[x]` xong 21/12 | `dashboards/traefik.ndjson` (export.sh, import.sh); biểu đồ status đã tách theo mã (22/12) |
-| H | Cảnh báo theo log, ngưỡng từng loại, vào Git | `[ ]` | ngưỡng theo loại ra Slack |
+| H | Cảnh báo theo log, ngưỡng từng loại, vào Git | `[x]` xong 22/12 | `monitors/` (401 theo IP, 5xx; `setup-monitors.sh`); ngưỡng app `ERROR` và system còn nợ |
 | I | Bảo mật OpenSearch | `[ ]` | bật security |
 | J | So sánh Loki và ELK, tổng kết | `[ ]` | Loki vs ELK |
 
@@ -92,6 +92,13 @@ Làm A–H trước, I để cuối vì có thể làm log ngừng chảy.
 - F: dòng "sự kiện xoá Pod ở `k8s-system-*`" không khả thi (xoá Pod là K8s Event, không phải log container). Thay bằng log shutdown của Pod bị xoá ở `k8s-app-*`.
 - ISM bước `delete` lỗi quá 3 lần sẽ dừng im lặng: cân nhắc cảnh báo (H) cho index `failed` và đĩa PVC.
 - `kube-apiserver` kêu `127.0.0.1:2379 ... operation was canceled` mỗi 30 giây (chưa điều tra).
+
+**Nợ của H (22/12):**
+- Mới có ngưỡng cho Traefik (401 ở login theo IP > 10/5 phút; 5xx > 5/5 phút). Chưa có ngưỡng cho log app `ERROR` và log system.
+- Chưa gây lỗi lại sau khi `setup-monitors.sh` cập nhật hai monitor; nhánh "tạo mới" của script chưa chạy lần nào (cần cụm trống).
+- Ôn lại: monitor document-level, khi nào chuyển log thành metric (mới nghe giảng, chưa tự trả lời).
+- App chưa rate-limit đăng nhập: monitor 401 chỉ báo, không chặn.
+- `ecr-pull` hết hạn sau 12 giờ đã gây `ImagePullBackOff` khi thử scale `python`; chưa có CronJob làm mới.
 
 ## Lưu ý
 - Thao tác đọc Claude chạy được; ghi vào cụm (`helm upgrade`, tạo monitor, bật security) người dùng chạy.
