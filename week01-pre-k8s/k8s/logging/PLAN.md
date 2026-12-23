@@ -1,6 +1,6 @@
 # Kế hoạch học Logging từ đầu (bắt đầu 21/12)
 
-Cập nhật lần cuối: 2026-12-23. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Bước kế: J.
+Cập nhật lần cuối: 2026-12-23. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Cả A–J đã xong; việc còn lại ở các mục nợ cuối trang.
 
 Coi như chưa biết gì về logging, đi theo hành trình của một dòng log: sinh ra → thu → lưu → xoá → tìm → vẽ → báo → bảo vệ → so sánh. Mỗi checkpoint cần đủ ba thứ: **câu hỏi tự trả lời** (bằng lời mình), **thao tác trên cụm**, **bằng chứng** (lệnh hoặc ảnh). Ghi chú vào `NOTE.md`, cuối ngày chép tóm tắt sang `reports/`.
 
@@ -17,7 +17,7 @@ Coi như chưa biết gì về logging, đi theo hành trình của một dòng 
 | G | Dashboard, đưa vào Git | `[x]` xong 21/12 | `dashboards/traefik.ndjson` (export.sh, import.sh); biểu đồ status đã tách theo mã (22/12) |
 | H | Cảnh báo theo log, ngưỡng từng loại, vào Git | `[x]` xong 22/12 | `monitors/` (401 theo IP, 5xx; `setup-monitors.sh`); ngưỡng app `ERROR` và system còn nợ |
 | I | Bảo mật OpenSearch | `[x]` xong 23/12 | bật security; user theo việc (`security/`), mật khẩu qua Vault + ESO, `security/netpol-logging.yaml` |
-| J | So sánh Loki và ELK, tổng kết | `[ ]` | Loki vs ELK |
+| J | So sánh Loki và ELK, tổng kết | `[x]` xong 23/12 | Loki vs ELK (`NOTE.md`) |
 
 Làm A–H trước, I để cuối vì có thể làm log ngừng chảy.
 
