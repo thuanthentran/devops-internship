@@ -1,8 +1,23 @@
 opensearchHosts: "http://opensearch-cluster-master:9200"
 
 extraEnvs:
-  - name: DISABLE_SECURITY_DASHBOARDS_PLUGIN
-    value: "true"
+  - name: OPENSEARCH_USERNAME
+    value: "kibanaserver"
+  - name: OPENSEARCH_PASSWORD
+    valueFrom:
+      secretKeyRef: { name: dashboards-opensearch, key: password }
+  - name: COOKIE_PASS
+    valueFrom:
+      secretKeyRef: { name: dashboards-opensearch, key: cookie }
+
+config:
+  opensearch_dashboards.yml: |
+    server.name: dashboards
+    server.host: "0.0.0.0"
+    opensearch.requestHeadersAllowlist: [authorization, securitytenant]
+    opensearch_security.multitenancy.enabled: false
+    opensearch_security.cookie.password: "${COOKIE_PASS}"
+    opensearch_security.cookie.secure: false
 
 resources:
   requests: { cpu: 50m, memory: 512Mi }

@@ -1,7 +1,10 @@
 resources:
   requests: { cpu: 10m, memory: 64Mi }
   limits: { memory: 128Mi }
-
+env:
+  - name: FLUENTBIT_PASSWORD
+    valueFrom:
+      secretKeyRef: { name: fluentbit-opensearch, key: password }
 config:
   inputs: |
     [INPUT]
@@ -17,6 +20,8 @@ config:
         Match_Regex ^kube\..*_kube-system_rke2-traefik-.*
         Host opensearch-cluster-master.logging.svc
         Port 9200
+        HTTP_User fluentbit
+        HTTP_Passwd ${FLUENTBIT_PASSWORD}
         Logstash_Format On
         Logstash_Prefix k8s-traefik
         Suppress_Type_Name On
@@ -28,6 +33,8 @@ config:
         Match_Regex ^kube\..*_music_.*
         Host opensearch-cluster-master.logging.svc
         Port 9200
+        HTTP_User fluentbit
+        HTTP_Passwd ${FLUENTBIT_PASSWORD}
         Logstash_Format On
         Logstash_Prefix k8s-app
         Suppress_Type_Name On
@@ -39,6 +46,8 @@ config:
         Match_Regex ^(?!.*(_kube-system_rke2-traefik-|_music_)).*
         Host opensearch-cluster-master.logging.svc
         Port 9200
+        HTTP_User fluentbit
+        HTTP_Passwd ${FLUENTBIT_PASSWORD}
         Logstash_Format On
         Logstash_Prefix k8s-system
         Suppress_Type_Name On
