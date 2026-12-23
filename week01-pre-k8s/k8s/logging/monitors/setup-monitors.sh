@@ -10,8 +10,9 @@ set -euo pipefail
 OS="${OS:-http://localhost:9200}"
 CHANNEL="${CHANNEL:-Slack}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../admin-auth.sh"
 
-os() { curl -fsS -H 'Content-Type: application/json' "$@"; }
+os() { curl -K <(admin_auth) -fsS -H 'Content-Type: application/json' "$@"; }
 
 # 1. Channel Slack
 channel_id=$(os "$OS/_plugins/_notifications/configs" \
@@ -34,7 +35,7 @@ fi
 
 # 2. Monitor
 # Cụm mới chưa có index của Alerting thì _search lỗi 404: coi như chưa có monitor nào.
-existing=$(curl -sS -H 'Content-Type: application/json' "$OS/_plugins/_alerting/monitors/_search" \
+existing=$(curl -K <(admin_auth) -sS -H 'Content-Type: application/json' "$OS/_plugins/_alerting/monitors/_search" \
   -d '{"size":100,"query":{"match_all":{}}}')
 
 for file in "$DIR"/*.json; do
