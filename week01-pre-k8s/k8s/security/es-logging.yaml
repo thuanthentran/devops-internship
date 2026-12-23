@@ -1,0 +1,57 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: fluentbit-opensearch
+  namespace: logging
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: fluentbit-opensearch # tên K8s Secret sẽ tạo
+    creationPolicy: Owner
+  data:
+    - secretKey: password # khoá trong K8s Secret
+      remoteRef:
+        key: logging/fluentbit-opensearch # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: password # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dashboards-opensearch
+  namespace: logging
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: dashboards-opensearch # tên K8s Secret sẽ tạo
+    creationPolicy: Owner
+  data:
+    - secretKey: password  # khoá trong K8s Secret
+      remoteRef:
+        key: logging/dashboards-opensearch # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: password # khoá trong Vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: admin-opensearch
+  namespace: logging
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: admin-opensearch # tên K8s Secret sẽ tạo
+    creationPolicy: Owner
+  data:
+    - secretKey: password  # khoá trong K8s Secret
+      remoteRef:
+        key: logging/admin-opensearch # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: password # khoá trong Vault
+    
