@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cấu hình Vault cho ns music và monitoring: KV v2, policy chỉ đọc, Kubernetes auth và role cho ESO.
+# Cấu hình Vault cho ns music, monitoring và logging: KV v2, policy chỉ đọc, Kubernetes auth và role cho ESO.
 # Không chứa bí mật, chạy lại được.
 #
 # Trước khi chạy (làm tay):
@@ -8,6 +8,7 @@
 #   kubectl -n vault exec -it vault-0 -- vault login -no-print     # dán root token ở dấu nhắc
 # Sau khi chạy:
 #   - Cụm mới: ghi bí mật vào secret/music/<tên Secret K8s> (tên khoá xem security/es-music.yaml)
+#   - ns logging: secret/logging/<fluentbit|dashboards|admin|viewer>-opensearch, khoá password
 #   - Xoá token: kubectl -n vault exec vault-0 -- rm /home/vault/.vault-token
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -20,6 +21,7 @@ fi
 
 v policy write eso-music - < policy-eso-music.hcl
 v policy write eso-monitoring - < policy-eso-monitoring.hcl
+v policy write eso-logging - < policy-eso-logging.hcl
 
 if ! v auth list | grep -q '^kubernetes/'; then
   v auth enable kubernetes
@@ -35,3 +37,8 @@ v write auth/kubernetes/role/eso-monitoring \
   bound_service_account_names=eso-monitoring \
   bound_service_account_namespaces=monitoring \
   audience=vault policies=eso-monitoring ttl=1h
+
+v write auth/kubernetes/role/eso-logging \
+  bound_service_account_names=eso-logging \
+  bound_service_account_namespaces=logging \
+  audience=vault policies=eso-logging ttl=1h
