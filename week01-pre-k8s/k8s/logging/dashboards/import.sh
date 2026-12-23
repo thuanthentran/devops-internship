@@ -8,8 +8,9 @@ set -euo pipefail
 
 DASH="${DASH:-http://localhost:5601}"
 DIR="$(cd "$(dirname "$0")" && pwd)"
+source "$DIR/../admin-auth.sh"
 
-curl -fsS -X POST "$DASH/api/saved_objects/_import?overwrite=true" \
+curl -K <(admin_auth) -fsS -X POST "$DASH/api/saved_objects/_import?overwrite=true" \
   -H 'osd-xsrf: true' \
   --form file=@"$DIR/traefik.ndjson"
 echo

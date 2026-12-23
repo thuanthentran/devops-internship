@@ -35,6 +35,10 @@ spec:
       remoteRef:
         key: logging/dashboards-opensearch # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
         property: password # khoá trong Vault
+    - secretKey: cookie  # khoá trong K8s Secret
+      remoteRef:
+        key: logging/dashboards-opensearch # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: cookie # khoá trong Vault
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret

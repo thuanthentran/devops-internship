@@ -1,6 +1,6 @@
 # Kế hoạch học Logging từ đầu (bắt đầu 21/12)
 
-Cập nhật lần cuối: 2026-12-22. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Bước kế: I.
+Cập nhật lần cuối: 2026-12-23. Ký hiệu: `[x]` xong, `[~]` đang làm, `[ ]` chưa làm. Bước kế: J.
 
 Coi như chưa biết gì về logging, đi theo hành trình của một dòng log: sinh ra → thu → lưu → xoá → tìm → vẽ → báo → bảo vệ → so sánh. Mỗi checkpoint cần đủ ba thứ: **câu hỏi tự trả lời** (bằng lời mình), **thao tác trên cụm**, **bằng chứng** (lệnh hoặc ảnh). Ghi chú vào `NOTE.md`, cuối ngày chép tóm tắt sang `reports/`.
 
@@ -16,7 +16,7 @@ Coi như chưa biết gì về logging, đi theo hành trình của một dòng 
 | F | Truy vấn (Discover, DQL, Lucene) | `[x]` xong 21/12 | phát hiện xung đột mapping `ts` làm rớt log system |
 | G | Dashboard, đưa vào Git | `[x]` xong 21/12 | `dashboards/traefik.ndjson` (export.sh, import.sh); biểu đồ status đã tách theo mã (22/12) |
 | H | Cảnh báo theo log, ngưỡng từng loại, vào Git | `[x]` xong 22/12 | `monitors/` (401 theo IP, 5xx; `setup-monitors.sh`); ngưỡng app `ERROR` và system còn nợ |
-| I | Bảo mật OpenSearch | `[ ]` | bật security |
+| I | Bảo mật OpenSearch | `[x]` xong 23/12 | bật security; user theo việc (`security/`), mật khẩu qua Vault + ESO, `security/netpol-logging.yaml` |
 | J | So sánh Loki và ELK, tổng kết | `[ ]` | Loki vs ELK |
 
 Làm A–H trước, I để cuối vì có thể làm log ngừng chảy.
@@ -99,6 +99,14 @@ Làm A–H trước, I để cuối vì có thể làm log ngừng chảy.
 - Ôn lại: monitor document-level, khi nào chuyển log thành metric (mới nghe giảng, chưa tự trả lời).
 - App chưa rate-limit đăng nhập: monitor 401 chỉ báo, không chặn.
 - `ecr-pull` hết hạn sau 12 giờ đã gây `ImagePullBackOff` khi thử scale `python`; chưa có CronJob làm mới.
+
+**Nợ của I (23/12):**
+- HTTP ở 9200: mật khẩu đi trong cụm không mã hoá (TLS mới có ở transport 9300).
+- Chứng chỉ node và admin hết hạn 22/12/2027, chưa tự gia hạn; `enforce_hostname_verification: false`.
+- Users, roles chỉ nạp từ file ở lần khởi động đầu: sửa sau này phải dùng REST API (sửa file và Secret không đủ).
+- Đổi mật khẩu trong Vault không tự đổi trong OpenSearch: phải cập nhật user qua API rồi restart client.
+- `netpol-logging.yaml`: egress cổng 443 mở tới `0.0.0.0/0`, nên thêm `ipBlock.except` cho dải nội bộ.
+- Chưa gửi thử tin Slack thật sau khi bật security và NetworkPolicy (mới kiểm đường mạng và `dryrun` trước đó).
 
 ## Lưu ý
 - Thao tác đọc Claude chạy được; ghi vào cụm (`helm upgrade`, tạo monitor, bật security) người dùng chạy.

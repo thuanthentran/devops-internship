@@ -2,11 +2,12 @@
 # Cấu hình OpenSearch không nằm trong Helm (lưu trong PVC). Chạy sau khi cài chart,
 # hoặc khi dựng lại từ PVC trống. Chạy lại nhiều lần được.
 set -euo pipefail
+source "$(dirname "$0")/admin-auth.sh"
 
 os() { # os METHOD PATH [JSON]
-  local args=(-sS --fail-with-body -X "$1" "localhost:9200/$2")
+  local args=(-sS --fail-with-body -K - -X "$1" "localhost:9200/$2")
   [[ $# -gt 2 ]] && args+=(-H 'Content-Type: application/json' -d "$3")
-  kubectl -n logging exec opensearch-cluster-master-0 -c opensearch -- curl "${args[@]}"
+  admin_auth | kubectl -n logging exec -i opensearch-cluster-master-0 -c opensearch -- curl "${args[@]}"
   echo
 }
 
