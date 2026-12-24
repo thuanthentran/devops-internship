@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: odoo
+  name: odoo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: odoo
+  strategy: 
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      labels:
+        app: odoo
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        name: odoo
+        env:
+          - name: HOST
+            value: {{ .Values.db.host | quote }}
+          - name: PORT
+            value: {{ .Values.db.port | quote }}
+          - name: USER
+            value: {{ .Values.db.user | quote }}
+          - name: PASSWORD_FILE
+            value: /run/secrets/odoo/{{ .Values.db.passwordSecret.key }}
+        startupProbe:
+          httpGet:
+            path: /web/health
+            port: http
+          failureThreshold: 30
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /web/health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /web/health
+            port: http
+          periodSeconds: 5
+        ports:
+        - containerPort: {{ .Values.service.port }}
+          name: http
+        resources: 
+          {{- toYaml .Values.resources | nindent 10 }}
+        volumeMounts:
+          - name: odoo-secrets
+            mountPath: /run/secrets/odoo
+          - name: odoo-data
+            mountPath: /var/lib/odoo
+          - name: odoo-conf
+            mountPath: /etc/odoo
+      initContainers:
+      - name: init-odoo
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        args: ["odoo", "-d", "{{ .Values.db.name }}", "-i", "base", "--stop-after-init", "--without-demo=all"]
+        volumeMounts:
+          - name: odoo-data
+            mountPath: /var/lib/odoo
+          - name: odoo-secrets
+            mountPath: /run/secrets/odoo
+          - name: odoo-conf
+            mountPath: /etc/odoo
+        env:
+          - name: HOST
+            value: {{ .Values.db.host | quote }}
+          - name: PORT
+            value: {{ .Values.db.port | quote }}
+          - name: USER
+            value: {{ .Values.db.user | quote }}
+          - name: PASSWORD_FILE
+            value: /run/secrets/odoo/{{ .Values.db.passwordSecret.key }}
+      volumes:
+        - name: odoo-secrets
+          secret:
+            secretName: {{ .Values.db.passwordSecret.name }}
+        - name: odoo-conf
+          configMap:
+            name: odoo
+        - name: odoo-data
+          persistentVolumeClaim:
+            claimName: odoo

@@ -1,0 +1,33 @@
+image:
+  repository: odoo
+  tag: "18.0-20261215"
+
+service:
+  port: 8069
+
+db:
+  host: odoo-postgres       # tên Service của Postgres
+  port: 5432
+  name: odoo
+  user: odoo
+  passwordSecret:           # Secret tạo từ Vault qua ESO
+    name: odoo-db
+    key: password
+
+config:
+  proxyMode: true           # đứng sau Traefik
+  listDb: false             # ẩn trang quản lý database
+
+persistence:
+  size: 2Gi
+  storageClass: longhorn
+
+podSecurityContext:
+  fsGroup: 101              # kiểm lại bằng lệnh `id` khi Pod chạy
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 1Gi
