@@ -1,0 +1,12 @@
+apiVersion: v1
+data:
+  odoo.conf: |
+    [options]
+    addons_path = /mnt/extra-addons
+    data_dir = /var/lib/odoo
+    db_name = {{ .Values.db.name }}
+    proxy_mode = {{ .Values.config.proxyMode }}
+    list_db = {{ .Values.config.listDb }}
+kind: ConfigMap
+metadata:
+  name: odoo

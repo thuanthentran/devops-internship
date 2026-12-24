@@ -1,0 +1,6 @@
+apiVersion: v2
+name: odoo
+description: Odoo nhỏ gọn cho cụm lab, dùng Postgres cài riêng
+type: application
+version: 0.1.0        # version của chart, tăng khi sửa template hoặc values
+appVersion: "18.0"    # version Odoo, chỉ để hiển thị

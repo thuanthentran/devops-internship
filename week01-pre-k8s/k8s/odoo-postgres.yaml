@@ -1,0 +1,73 @@
+# Postgres riêng cho Odoo (bản thử). Cài: kubectl -n odoo apply -f odoo-postgres.yaml
+# Cần Secret odoo-db (key password) trong cùng namespace.
+# Nợ: POSTGRES_USER là superuser; chưa gộp vào chart.
+apiVersion: v1
+kind: Service
+metadata:
+  name: odoo-postgres        # phải khớp db.host trong odoo/values.yaml
+  labels:
+    app: odoo-postgres
+spec:
+  clusterIP: None
+  selector:
+    app: odoo-postgres
+  ports:
+    - name: postgres
+      port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: odoo-postgres
+  labels:
+    app: odoo-postgres
+spec:
+  serviceName: odoo-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: odoo-postgres
+  template:
+    metadata:
+      labels:
+        app: odoo-postgres
+    spec:
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: odoo
+            - name: POSTGRES_DB
+              value: odoo
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: odoo-db
+                  key: password
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-h", "127.0.0.1", "-U", "odoo", "-d", "odoo"]
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql   # Postgres 18 đặt dữ liệu trong thư mục con ở đây
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 2Gi
