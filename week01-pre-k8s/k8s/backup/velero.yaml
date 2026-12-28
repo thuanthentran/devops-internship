@@ -36,3 +36,8 @@ schedules:
     template:
       ttl: 72h # giữ 3 ngày, cùng định dạng với --ttl lúc nãy
       includedNamespaces: [music]
+  odoo-daily:
+    schedule: "0 3 * * *"
+    template:
+      ttl: 72h
+      includedNamespaces: [odoo]
