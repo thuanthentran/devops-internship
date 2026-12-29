@@ -1,0 +1,44 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backup
+  namespace: monitoring
+  labels:
+    release: kps # 1. giống bài PodMonitor
+spec:
+  groups:
+    - name: backup
+      labels:
+        team: backup
+      rules:
+        - alert: VeleroBackupStale
+          expr: time() - velero_backup_last_successful_timestamp{schedule!=""} > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: "Velero backup schedule {{ $labels.schedule }} has not completed successfully for more than 26 hours"
+        - alert: VeleroBackupFailed
+          expr: increase(velero_backup_failure_total{schedule!=""}[1h]) + increase(velero_backup_partial_failure_total{schedule!=""}[1h]) + increase(velero_backup_validation_failure_total{schedule!=""}[1h]) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "Velero backup schedule {{ $labels.schedule }} failed, partially failed or failed validation in the last hour"
+        - alert: LonghornBackupError
+          expr: max by (backup, volume, recurring_job) (longhorn_backup_state) == 4
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn backup {{ $labels.backup }} of volume {{ $labels.volume }} from recurring job {{ $labels.recurring_job }} is in error state"
+        - alert: LonghornBackupTargetUnavailable
+          expr: longhorn_backup_target_status{condition="unavailable"} == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn backup target is unavailable"
+        - alert: LonghornBackupStale
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="longhorn-system", cronjob="odoo-backup"} > 26 * 3600
+          labels:
+            severity: critical
+          annotations:
+            summary: "Longhorn backup is stale"

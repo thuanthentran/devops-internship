@@ -8,3 +8,9 @@ csi:
   provisionerReplicaCount: 1
   resizerReplicaCount: 1
   snapshotterReplicaCount: 1
+# Secret tạo tay trước khi cài (chỉ chứa ARN, không có access key):
+# kubectl -n longhorn-system create secret generic longhorn-s3 \
+#   --from-literal=AWS_IAM_ROLE_ARN=<ARN của music-ec2-role>
+defaultBackupStore:
+  backupTarget: s3://k8s-backup-bucket-380085@ap-southeast-1/longhorn/
+  backupTargetCredentialSecret: longhorn-s3

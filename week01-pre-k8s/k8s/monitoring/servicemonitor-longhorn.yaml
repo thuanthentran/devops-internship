@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: longhorn-backend-svcmonitor
+  namespace: monitoring
+  labels:
+    release: kps # khớp với serviceMonitorSelector của Prometheus
+spec:
+  namespaceSelector:
+    matchNames: [longhorn-system]     # bạn điền
+  selector:
+    matchLabels:
+      app: longhorn-manager
+  endpoints:
+    - port: manager
+      path: /metrics
+      interval: 30s
