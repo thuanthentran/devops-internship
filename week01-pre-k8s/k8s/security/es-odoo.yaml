@@ -1,0 +1,19 @@
+# Ghi mật khẩu ĐANG DÙNG vào secret/odoo/odoo-db TRƯỚC khi apply, nếu không ESO ghi đè Secret bằng giá trị sai.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: odoo-db
+  namespace: odoo
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: vault
+    kind: SecretStore
+  target:
+    name: odoo-db
+    creationPolicy: Owner
+  data:
+    - secretKey: password
+      remoteRef:
+        key: odoo/odoo-db
+        property: password
