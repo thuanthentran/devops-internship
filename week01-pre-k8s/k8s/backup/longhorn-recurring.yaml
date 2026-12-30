@@ -1,0 +1,12 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: odoo-backup
+  namespace: longhorn-system
+spec:
+  name: odoo-backup
+  task: backup          # tự snapshot rồi đẩy lên S3
+  cron: "30 3 * * *"    # UTC = 10:30 VN, lệch với Velero 03:00
+  groups: [odoo]
+  retain: 3
+  concurrency: 1        # từng volume một, đỡ tốn CPU

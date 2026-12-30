@@ -22,6 +22,7 @@ fi
 v policy write eso-music - < policy-eso-music.hcl
 v policy write eso-monitoring - < policy-eso-monitoring.hcl
 v policy write eso-logging - < policy-eso-logging.hcl
+v policy write eso-odoo - < policy-eso-odoo.hcl
 
 if ! v auth list | grep -q '^kubernetes/'; then
   v auth enable kubernetes
@@ -42,3 +43,8 @@ v write auth/kubernetes/role/eso-logging \
   bound_service_account_names=eso-logging \
   bound_service_account_namespaces=logging \
   audience=vault policies=eso-logging ttl=1h
+
+v write auth/kubernetes/role/eso-odoo \
+  bound_service_account_names=eso-odoo \
+  bound_service_account_namespaces=odoo \
+  audience=vault policies=eso-odoo ttl=1h

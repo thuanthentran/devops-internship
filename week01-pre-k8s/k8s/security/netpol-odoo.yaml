@@ -1,0 +1,30 @@
+# Apply bằng kubectl apply -f, KHÔNG đưa vào kustomization.yaml (nó đổi namespace thành music).
+# Chặn mọi ingress trong ns odoo, chỉ mở Odoo -> Postgres.
+# Velero hook (exec) và port-forward đi qua kubelet nên không bị chặn.
+# Khi có HTTPRoute cho Odoo phải thêm luật Traefik -> odoo:8069.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: odoo
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: odoo-postgres
+  namespace: odoo
+spec:
+  podSelector:
+    matchLabels:
+      app: odoo-postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: odoo
+      ports:
+        - { protocol: TCP, port: 5432 }

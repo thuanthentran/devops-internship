@@ -4,6 +4,7 @@
 FROM ghcr.io/amacneil/dbmate:2 AS dbmate
 
 FROM postgres:18-alpine
+RUN apk upgrade --no-cache
 COPY --from=dbmate /usr/local/bin/dbmate /usr/local/bin/dbmate
 COPY migrations /migrations
 COPY seed/02-seed.sql /seed/02-seed.sql

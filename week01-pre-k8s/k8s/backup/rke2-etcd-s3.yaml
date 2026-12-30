@@ -1,0 +1,10 @@
+# Không apply bằng kubectl. Chép các dòng này vào /etc/rancher/rke2/config.yaml
+# trên rke2-server rồi: sudo systemctl restart rke2-server
+# Upload S3 dùng IAM role của node, không cần access key.
+etcd-snapshot-schedule-cron: "0 4,8 * * *"   # UTC = 11:00 và 15:00 VN
+etcd-snapshot-retention: 5                    # bản local
+etcd-s3: true
+etcd-s3-bucket: k8s-backup-bucket-380085
+etcd-s3-region: ap-southeast-1
+etcd-s3-folder: etcd
+etcd-s3-retention: 5                          # bản trên S3

@@ -1,0 +1,19 @@
+# Ngoại lệ CÓ CHỦ Ý cho `trivy config`. Lỗi mới ngoài danh sách này vẫn làm CI đỏ.
+misconfigurations:
+  - id: AWS-0104
+    paths: ["terraform/ec2.tf", "terraform/k8s.tf"]
+    statement: "Node cần ra internet (pull image, S3, Slack). Lab, chưa có NAT/egress proxy."
+  - id: AWS-0131
+    statement: "NỢ: ổ root EC2 chưa mã hoá; bật lên sẽ thay instance."
+  - id: AWS-0132
+    paths: ["terraform/s3_backup.tf", "terraform/s3_velero.tf"]
+    statement: "Dùng SSE-S3, không trả phí KMS CMK."
+  - id: DS-0002
+    paths: ["db/postgres/Dockerfile"]
+    statement: "Entrypoint postgres cần root để chown rồi hạ quyền bằng gosu."
+  - id: KSV-0014
+    paths: ["k8s/job_db_roles.yaml", "k8s/job_migration.yaml", "k8s/odoo-postgres.yaml", "k8s/odoo/templates/deployment.yaml", "k8s/postgres/templates/statefulset.yaml", "k8s/redis/templates/deployment.yaml"]
+    statement: "NỢ: chưa đặt readOnlyRootFilesystem (cần thử từng workload)."
+  - id: KSV-0118
+    paths: ["k8s/job_db_roles.yaml", "k8s/job_migration.yaml", "k8s/odoo-postgres.yaml", "k8s/odoo/templates/deployment.yaml", "k8s/postgres/templates/statefulset.yaml", "k8s/redis/templates/deployment.yaml"]
+    statement: "NỢ: chưa khai securityContext (cần thử từng workload)."

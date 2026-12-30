@@ -28,6 +28,8 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<!-- Vá CVE-2026-118028; bỏ khi Spring Boot đã kèm Tomcat >= 11.0.29 -->
+    	<tomcat.version>11.0.29</tomcat.version>
 	</properties>
 	<dependencies>
 		<dependency>
