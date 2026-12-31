@@ -12,10 +12,19 @@ spec:
       template:
         spec:
           serviceAccountName: kanister-cron
+          securityContext:
+            seccompProfile: { type: RuntimeDefault }
           containers:
           - name: kanister-create-actionset
             image: alpine/kubectl:1.36.4
             imagePullPolicy: IfNotPresent
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65534
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
             resources:
               requests:
                 cpu: 5m

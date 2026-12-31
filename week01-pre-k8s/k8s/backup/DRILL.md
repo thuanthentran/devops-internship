@@ -115,6 +115,35 @@ Thêm `SecretStore` `vault-restore` và `ExternalSecret` `restore-test` (`securi
 - Đã dọn: `ExternalSecret`, `SecretStore`, binding, ns `vault-restore`.
 - Restore về đúng ns `vault` trên cụm mới thì không gặp lỗi này.
 
+## 5. etcd (RKE2, 1 control plane)
+
+```mermaid
+flowchart LR
+    A["snapshot drill3112"] --> B["tạo ns danh-dau"] --> C["stop rke2-server"] --> D["cluster-reset + restore-path"] --> E["start"]
+```
+
+```bash
+# trên rke2-server
+sudo rke2 etcd-snapshot save --name drill3112
+sudo rke2 etcd-snapshot ls
+# tạo vật đánh dấu SAU snapshot
+sudo systemctl stop rke2-server
+sudo rke2 server --cluster-reset --cluster-reset-restore-path=<ten day du>
+sudo systemctl start rke2-server
+```
+
+| Kiểm sau restore | Kết quả |
+|---|---|
+| Snapshot | `drill3112`, 16:06 giờ VN, có cả local và S3 |
+| ns `danh-dau` | `NotFound` |
+| Node | 2 `Ready` |
+| Pod `etcd`, `kube-apiserver` | được tạo lại |
+| `ExternalSecret` ns `music` | 8/8 `SecretSynced` |
+| `vault-0` | `RESTARTS 0`, **không bị seal** |
+
+- Restore thay toàn bộ dữ liệu etcd bằng bản chụp, không gộp: object tạo sau snapshot đều mất.
+- Dừng `rke2-server` không giết container, nhưng không còn ai quản lý chúng.
+- Vault không seal vì tiến trình không khởi động lại; etcd không chứa RAM của container hay dữ liệu trong volume.
+
 ## Chưa làm
-- etcd backup & restore.
 - Đo RTO và RPO cho các bài trên.
