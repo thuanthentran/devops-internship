@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kanister-create-actionset
+  namespace: kanister
+spec:
+  schedule: "0 14 * * *"
+  timeZone: Asia/Ho_Chi_Minh
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:    
+      template:
+        spec:
+          serviceAccountName: kanister-cron
+          securityContext:
+            seccompProfile: { type: RuntimeDefault }
+          containers:
+          - name: kanister-create-actionset
+            image: alpine/kubectl:1.36.4
+            imagePullPolicy: IfNotPresent
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 65534
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+            command: ["sh", "-c"]
+            args:
+              - |
+                set -eu
+                TS=$(date +%Y%m%d-%H%M)
+                kubectl create -f - <<EOF
+                apiVersion: cr.kanister.io/v1alpha1
+                kind: ActionSet
+                metadata:
+                  generateName: pg-backup- # mỗi lần chạy là một object mới
+                  namespace: kanister
+                spec:
+                  actions:
+                    - name: backup
+                      blueprint: postgres-bp
+                      object: { kind: statefulset, name: postgres, namespace: music }
+                      options:
+                        file: music-$TS.dump
+                EOF
+          restartPolicy: Never
+          

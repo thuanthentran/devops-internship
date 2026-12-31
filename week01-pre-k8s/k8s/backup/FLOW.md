@@ -9,7 +9,10 @@ flowchart LR
         N["namespace music, odoo<br/>object + file trong volume"]
         V["volume Longhorn<br/>(Odoo: DB, filestore)"]
         D["Postgres của music"]
+        VA["Vault<br/>(dữ liệu đã mã hoá)"]
     end
+    H["ổ gốc EBS của 2 node"] -->|"DLM, 03:00 UTC, giữ 3"| SN["EBS snapshot"]
+    VA -->|"Velero, 03:00 UTC, giữ 72h"| S2
     subgraph S["S3 k8s-backup-bucket"]
         S1["etcd/"]
         S2["velero/"]
@@ -32,6 +35,7 @@ flowchart TD
     Q -->|"xoá nhầm app / namespace"| NS["Velero restore"]
     Q -->|"hỏng control plane / cả cụm"| ET["restore etcd từ S3<br/>(object, KHÔNG có dữ liệu)"]
     ET --> THEN["mất cả đĩa: thêm Velero hoặc Longhorn<br/>để lấy lại dữ liệu"]
+    Q -->|"hỏng cả máy (OS, config, token)"| EB["dựng volume từ EBS snapshot<br/>(crash-consistent)"]
 ```
 
 ## Giám sát backup
@@ -48,8 +52,11 @@ flowchart LR
 
 | Đã thử | Chưa |
 |---|---|
-| Velero restore namespace, pg_restore | EBS snapshot |
-| Longhorn revert snapshot, restore từ S3 | Backup Vault |
+| Velero restore namespace, pg_restore | Boot máy mới từ EBS snapshot |
+| Longhorn revert snapshot, restore từ S3 | Cho app dùng bản Vault đã restore |
 | etcd restore từ S3 | Dựng lại trên máy mới (cần server token) |
 | Alert mất kết nối backup target | 4 rule còn lại, alert cho etcd |
-| Kanister backup/restore (8/12) | Diễn tập mất hẳn Odoo, đo RPO/RTO |
+| Kanister backup/restore (8/12) | Đo RTO trọn vẹn và RPO theo lịch |
+| EBS: dựng volume từ snapshot, mount đọc | |
+| Diễn tập mất Odoo sang ns khác (30/12, [DRILL.md](DRILL.md)) | |
+| Vault: restore sang ns khác, unseal | |

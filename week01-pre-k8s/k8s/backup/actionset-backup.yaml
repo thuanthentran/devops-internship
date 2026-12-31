@@ -9,4 +9,4 @@ spec:
       blueprint: postgres-bp
       object: { kind: statefulset, name: postgres, namespace: music }
       options:
-        file: music-001.dump
+        file: music-002.dump

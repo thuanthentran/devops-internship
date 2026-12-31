@@ -78,8 +78,35 @@ etcdutl snapshot restore /backup/snap.db --data-dir /var/lib/etcd-restore
 ```
 Trên cụm này cert ở `/var/lib/rancher/rke2/server/tls/etcd/server-{ca.crt,client.crt,client.key}`.
 
-## Vault (CHƯA đưa vào lịch, CHƯA thử restore)
+## Vault (lịch `velero-vault-daily`)
 ```bash
-velero backup create vault-tay --include-namespaces vault --wait
+velero backup create --from-schedule velero-vault-daily --wait
+# restore thử sang namespace khác
+velero restore create --from-backup <ten> --namespace-mappings vault:vault-restore --wait
+kubectl -n vault-restore exec -it vault-0 -- vault operator unseal   # key cũ
+kubectl delete ns vault-restore                                       # KHÔNG phải ns vault
 ```
-Backup này chứa dữ liệu Vault đã mã hoá; thiếu unseal key thì không mở được.
+Backup chứa dữ liệu Vault đã mã hoá; thiếu unseal key thì không mở được.
+
+Muốn app dùng bản ở `vault-restore` (chưa thử): thêm SA `vault-restore/vault` vào
+ClusterRoleBinding `vault-server-binding` (để Vault gọi được TokenReview) và đổi `server:`
+trong các SecretStore. Restore đúng tên ns `vault` thì không phải sửa gì ngoài unseal.
+
+## EBS (cả máy)
+Policy DLM ở `terraform/dlm.tf`, chụp instance có tag `Backup=daily`. Snapshot chỉ lưu block đã ghi,
+các bản sau chỉ lưu phần thay đổi.
+```bash
+aws dlm get-lifecycle-policies
+aws ec2 describe-snapshots --owner-ids self
+# chụp tay mọi ổ của một instance
+aws ec2 create-snapshots --instance-specification InstanceId=<id> --copy-tags-from-source volume
+# restore thử: volume phải cùng AZ với máy sẽ gắn
+aws ec2 create-volume --availability-zone <az> --snapshot-id <snap> --volume-type gp3
+aws ec2 attach-volume --volume-id <vol> --instance-id <id> --device /dev/sdf
+sudo mount -o ro,noload /dev/nvme1n1p1 /mnt/restore   # xem lsblk trước
+# dọn
+sudo umount /mnt/restore
+aws ec2 detach-volume --volume-id <vol>
+aws ec2 delete-volume --volume-id <vol>
+```
+Không `cat` file trong volume restore (có token RKE2, cert); không reboot khi còn gắn.
