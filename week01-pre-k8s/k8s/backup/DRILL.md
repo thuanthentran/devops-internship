@@ -54,6 +54,67 @@ kubectl -n odoo scale sts/odoo-postgres deploy/odoo --replicas=1
 Database phụ có contact đã xoá và không có contact tạo sau lúc dump.
 Dump **không chứa file ảnh**: Odoo cất file trong filestore trên volume `odoo`, DB chỉ giữ đường dẫn (`ir_attachment.store_fname`).
 
-## Chưa làm
-- Diễn tập theo tầng cho PVC (Longhorn revert) và etcd trong đợt này (đã restore thử trước đó).
+## Chưa làm (tính đến 30/12)
 - Đo RTO đầy đủ và RPO với bản backup theo lịch.
+
+# Diễn tập 31/12: StatefulSet, Longhorn, Kanister, Vault
+
+## 1. StatefulSet ghép Pod với PVC theo tên
+`sts-demo.yaml`, ns `sts-demo`, 3 replica; mỗi Pod ghi hostname và giờ vào `/data/id.txt`, chỉ khi file chưa có.
+
+- PVC: `<volumeClaimTemplate>-<sts>-<số thứ tự>`, ở đây `data-web-0|1|2`.
+- Xoá Pod `web-1`: Pod mới gắn lại đúng PVC cũ, nội dung file không đổi.
+
+## 2. Longhorn: hai cách restore volume của `web-1`
+
+Trước khi làm hỏng: `sync`, chụp snapshot, tạo backup lên S3.
+
+```mermaid
+flowchart LR
+    subgraph A["A. volume còn"]
+        A1["scale 1"] --> A2["attach Maintenance"] --> A3["revert snapshot"] --> A4["detach, scale 3"]
+    end
+    subgraph B["B. volume mất"]
+        B1["scale 1, xoá PVC"] --> B2["restore từ S3"] --> B3["PVC tên data-web-1"] --> B4["scale 3"]
+    end
+```
+
+| Cách | Kết quả |
+|---|---|
+| A. Revert snapshot | `web-1` có lại nội dung cũ, `web-0` và `web-2` không đổi |
+| B. Restore từ S3 | có lại nội dung cũ trên volume mới |
+
+- Muốn gỡ volume của `web-1` phải scale về 1, nên `web-2` cũng bị tắt theo (dữ liệu còn).
+- **Lỗi đã gặp ở cách B:** tạo PVC sai tên (`restore-latest-pvc-web-1`) nên StatefulSet tạo `data-web-1` mới, **rỗng**, không báo lỗi gì.
+- Sửa: xoá cả hai PVC; PV restore (`Retain`) thành `Released`; gỡ `spec.claimRef`; tạo PVC `data-web-1` với `volumeName` trỏ vào PV đó.
+
+## 3. Kanister chạy theo lịch
+
+```mermaid
+flowchart LR
+    C["CronJob"] -->|"kubectl create"| A["ActionSet"] --> K["Kanister"] --> S[("S3: music-ngày-giờ.dump")]
+```
+
+- File: `cronjob-kanister.yaml`, `sa-`, `role-`, `rolebinding-kanister-cron.yaml`. SA chỉ có quyền `create actionsets` trong ns `kanister`.
+- Thử với lịch 5 phút: các lượt tự chạy ra file riêng. Lịch hiện tại `0 14 * * *`, giờ VN.
+- Restore thử: thêm genre `indiepop` (07:48 UTC), restore `music-20261231-0755.dump` vào `music-restore`, dòng đó có trong bản restore.
+- `Job Complete` chỉ nghĩa là đã tạo ActionSet; kết quả backup xem ở `state` của ActionSet.
+- Restore lần hai khi `music-restore` còn tồn tại thì `failed` ở `createdb`, không ghi đè.
+- Lỗi đã gặp: viết `* 14 * * *` là chạy mỗi phút trong giờ 14.
+- Còn nợ: file trong `kanister/` và ActionSet cũ tích mãi; lịch chỉ chạy khi máy đang bật.
+
+## 4. ESO đọc từ Vault đã restore
+Restore `velero-vault-daily-20261231030037` (bản tự chạy theo lịch) sang ns `vault-restore`, unseal bằng key cũ.
+Thêm `SecretStore` `vault-restore` và `ExternalSecret` `restore-test` (`security/vault-restore.yaml`, `security/vault-restore-test.yaml`).
+
+- **Lỗi:** `SecretStore` `InvalidProviderConfig`, log ESO báo `403 permission denied` khi đăng nhập.
+- **Nguyên nhân:** `ClusterRoleBinding` `vault-server-binding` đã tồn tại nên Velero bỏ qua (chỉ ghi ở `Warnings`, restore vẫn `Completed`). SA `vault-restore:vault` không có `system:auth-delegator`.
+- **Sửa:** tạo binding thứ hai, tên khác:
+  `kubectl create clusterrolebinding vault-restore-auth-delegator --clusterrole=system:auth-delegator --serviceaccount=vault-restore:vault`
+- **Kết quả:** `SecretSynced`, mã băm giá trị trùng với Secret thật.
+- Đã dọn: `ExternalSecret`, `SecretStore`, binding, ns `vault-restore`.
+- Restore về đúng ns `vault` trên cụm mới thì không gặp lỗi này.
+
+## Chưa làm
+- etcd backup & restore.
+- Đo RTO và RPO cho các bài trên.

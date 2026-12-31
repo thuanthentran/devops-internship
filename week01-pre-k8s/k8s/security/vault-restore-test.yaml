@@ -1,0 +1,18 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: restore-test
+  namespace: music
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: vault-restore
+  target:
+    name: restore-test # tên K8s Secret sẽ tạo/tiếp quản
+    creationPolicy: Owner
+  data:
+    - secretKey: api # khoá trong K8s Secret
+      remoteRef:
+        key: music/db-api # đường dẫn trong KV, KHÔNG có "secret/" và "data/"
+        property: api # khoá trong Vault                                                                                                                                                                               
